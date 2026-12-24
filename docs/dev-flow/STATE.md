@@ -24,7 +24,7 @@
 | 提示階梯 0–4 級 | 完成且已驗證 | 單元測試；`idle-*` 完全不操作也能完成 |
 | 「我要說」按鈕 | 完成且已驗證 | `talk`：音量真的變小、停下來真的停 |
 | 天黑、真實生活任務、小電視、旋轉螢幕、家長區 | 完成且已驗證 | `night`、`tv`、`rotate`、`parent` |
-| 小鎮 11 個地方、68 題與短片 | 完成且已驗證 | `tools/town.mjs` 每題的每個做法都玩過 |
+| 小鎮 11 個地方、71 題與短片 | 完成且已驗證 | `tools/town.mjs` 每題的每個做法都玩過 |
 | 球球龍、合體、小安 | 完成且已驗證 | 截圖目視；`play.merge`、`park.hello` |
 | 3D 立體公園：3 段情境、合體、自由玩 | 完成且已驗證 | `tools/park.mjs` 6 項：4 種螢幕、完全不操作、隨時停下來；截圖目視 |
 | 停用三個舊專案 | 完成且已驗證 | 備份和 GitHub 的分支一致；三個網址都是 404 |
@@ -66,7 +66,7 @@
 
 ## 未決問題
 1. 真實錄音（狗叫、敲門）未加入。原因：2026-12-24 Wikimedia Commons 搜尋持續回報忙線。目前用合成音。
-2. 557 句中有 282 句沒有錄音，目前用裝置語音。開源候選是 BlueMagpie-TTS V2（Apache 2.0，https://huggingface.co/OpenFormosa/BlueMagpie-TTS-v2 ）。
+2. 580 句中有 305 句沒有錄音，目前用裝置語音。開源候選是 BlueMagpie-TTS V2（Apache 2.0，https://huggingface.co/OpenFormosa/BlueMagpie-TTS-v2 ）。
    - 狀態：被阻擋。使用者要先登入 Hugging Face 並同意條款。試聽網址：https://tts.openformosa.com/ 。
    - 官方只測過 Linux。這台電腦需要 WSL 或另外確認。
    - BreezyVoice 是備案，可以用爸媽的聲音當參考。
@@ -84,11 +84,12 @@
 - 重新打開 workers.dev：看備份資料夾裡的 `cloudflare-stop/wrangler.jsonc`。
 
 ## 下一步
-1. 大人用手機打開 https://freshrogerchang-dev.github.io/bubble-monster-island/ 。
-2. 大人確認聲音、語音、注音和音量。
-3. 大人在 https://tts.openformosa.com/ 試聽。若喜歡，登入 Hugging Face 並同意 BlueMagpie-TTS V2 的條款。
-4. 孩子試玩 1 次。在 `docs/private/playtest.md` 記錄：是否要求再玩、停在哪裡、哪裡卡住、哪個聲音不舒服。
-5. 依紀錄決定第三批：安全訊號（聽到車聲先停）、忙碌中覺察、數字 6–10。
+1. 大人在 Google AI Studio 撤銷舊遊戲用的 Gemini 金鑰。先確認其他專案沒有使用同一把。細節在 `docs/private/keys.md`。
+2. 大人用手機打開 https://freshrogerchang-dev.github.io/bubble-monster-island/ 。
+3. 大人確認聲音、語音、注音和音量。
+4. 大人在 https://tts.openformosa.com/ 試聽。若喜歡，登入 Hugging Face 並同意 BlueMagpie-TTS V2 的條款。
+5. 孩子試玩 1 次。在 `docs/private/playtest.md` 記錄：是否要求再玩、停在哪裡、哪裡卡住、哪個聲音不舒服。
+6. 依紀錄決定第四批：安全訊號（聽到車聲先停）、忙碌中覺察、數字 6–10。
 
 ## 詞彙表
 | 名詞 | 意思 |
@@ -96,6 +97,6 @@
 | 波波 | 主角夥伴，薄荷綠、有兩根觸角 |
 | 事件 | 島上發生、等孩子注意到的一件事 |
 | 球球龍 | 一號到五號，程式代號 `ball1` 到 `ball5`；3D 模型由 `tools/blender/balls.py` 產生 |
-| 小鎮 | 68 個生活情境題的地圖，按鈕在「我要說」旁邊 |
+| 小鎮 | 71 個生活情境題的地圖，按鈕在「我要說」旁邊 |
 | 短片 | `src/data/films.ts` 的指令，由 `src/scenes/director.ts` 演出 |
 | 提示階梯 | 0 自然線索 → 4 夥伴一起完成 |

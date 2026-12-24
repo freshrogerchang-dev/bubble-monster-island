@@ -46,8 +46,8 @@ function rehearse(src: string, cast: Set<string>, props: Set<string>): string[] 
 }
 
 describe('小鎮情境題', () => {
-  it('68 題，每題至少一個合適做法，每個選項都有圖卡和短片', () => {
-    expect(SCENARIOS).toHaveLength(68);
+  it('71 題，每題至少一個合適做法，每個選項都有圖卡和短片', () => {
+    expect(SCENARIOS).toHaveLength(71);
     expect(Object.keys(_F).sort()).toEqual(SCENARIOS.map((s) => s.id).sort());
     for (const s of SCENARIOS) {
       const f = filmOf(s);

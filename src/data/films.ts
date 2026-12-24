@@ -660,6 +660,37 @@ export const FILMS: Readonly<Record<string, Film>> = {
       run_cry: 'mood bobo cry; sfx cry; walk bobo 30 500; walk bobo 200 600; walk bobo 60 500; think bobo mama; mood clerk surprised; look clerk bobo',
     },
   },
+  // ── 說出需要：太吵、計畫改變、不想被碰 ──
+  'store.too_loud': {
+    set: 'mall', cast: 'bobo 150; mama 92; clerk 316 happy; mimi 246 happy',
+    open: 'emit note clerk 4; hop mimi 2; emit shout clerk 3; look bobo clerk; mood bobo pain; shake bobo',
+    pics: { say: 'bobo:sad talk mama', leave: 'bobo mama steps', run: 'bobo:scared steps' },
+    then: {
+      say: 'look bobo mama; say bobo 太吵了，我不舒服。; look mama bobo; mood mama happy; say mama 謝謝你告訴我。; &walk mama 34 900; walk bobo 88 900; wait 300; mood bobo calm; hearts mama',
+      leave: 'walk bobo 124 300; look mama bobo; mood mama happy; hearts mama; &walk mama -50 1500; walk bobo -10 1500; wait 300',
+      run: 'mood bobo scared; walk bobo 214 350; put stop 200 90 60; mood mama scared; sfx startle; walk mama 170 400; look bobo mama; mood bobo surprised',
+    },
+  },
+  'home.plan_change': {
+    set: 'living', cast: 'bobo 130; mama 290',
+    open: 'mood bobo happy; think bobo slide; hop bobo; put umbrella 226 f 58 u; sfx rain; think mama umbrella; look bobo mama; mood bobo sad; think bobo sweat',
+    pics: { sad: 'bobo:sad talk mama', other: 'bobo:happy blocks', throw: 'bobo:angry toycar' },
+    then: {
+      sad: 'del u; say bobo 我好失望。; look mama bobo; mood mama calm; walk mama 190 900; hearts mama; say mama 我陪你。; mood bobo calm',
+      other: 'del u; think bobo blocks; mood bobo calm; put blocks 78 f 56 k; look bobo k; walk mama 200 900; mood mama happy; mood bobo happy; hop bobo 2; emit star k 4',
+      throw: 'mood bobo angry; put toycar 160 f 44 k; to k 230 150 320; sfx startle; emit bang k 3; to k 250 240 280; mood mama surprised; look mama bobo; mood bobo surprised',
+    },
+  },
+  'friend.no_hug': {
+    set: 'friend', cast: 'bobo 112; mama 42; auntie 304 happy',
+    open: 'walk auntie 206 1100; look auntie bobo; think auntie heart; mood bobo scared; shake bobo',
+    pics: { say: 'bobo talk stop', wave: 'bobo:happy hand', push: 'bobo:angry bang' },
+    then: {
+      say: 'say bobo 我不想抱抱。; mood auntie surprised; wait 300; walk auntie 236 600; mood auntie happy; say auntie 好，沒關係。; mood bobo calm; hop bobo; hearts auntie',
+      wave: 'mood bobo calm; put hand 148 170 34 h; shake h; say bobo 你好！; del h; walk auntie 236 600; hop auntie; mood auntie happy; mood bobo happy; hearts auntie',
+      push: 'mood bobo angry; walk bobo 160 250; emit bang auntie 4; sfx startle; walk auntie 262 300; mood auntie surprised; mood mama surprised; look mama bobo; walk bobo 100 400; mood bobo surprised',
+    },
+  },
   // ── 診所 ──
   'clinic.elevator': {
     set: 'elevator', cast: 'bobo 120; mama 60',
