@@ -9,6 +9,7 @@ import { ICONS, MOODS, SCENERY, SPECIES, TOWNSFOLK } from '../src/art/svg';
 import { parseSave, freshSave, recordTown } from '../src/core/save';
 import { childTexts } from '../src/data/texts';
 import { animalFilm, animalIn, askFor, feelFilm, filmOf, nextAt, openAt, parseFilm, scenarioById, SCENARIOS, seasonOf, whoFeels } from '../src/data/town';
+import { GUESSES, modelLevel, playById, playsAt, SAYS, wholeSay } from '../src/data/plays';
 import { MEETINGS, meetingsFor } from '../src/park3d/shows';
 import voice from '../src/data/voice.json';
 import zhuyin from '../src/data/zhuyin.json';
@@ -168,5 +169,30 @@ describe('選擇和結果', () => {
     expect(whoFeels('手和衣服都臭臭的，好不舒服。再想一次。', { bobo: 'pain', mama: 'surprised' })).toBe('bobo');
     expect(whoFeels('奶奶有點難過，我們再試一次。', { bobo: 'cry', grandma: 'sad', mama: 'cry' })).toBe('grandma');
     expect(whoFeels('全身濕答答了，再選一次。', { bobo: 'pain', mama: 'surprised' })).toBe('bobo');
+  });
+});
+
+describe('猜猜看和換你說', () => {
+  it('6 段猜猜看、8 句換你說，圖卡和短片都齊全', () => {
+    expect(playsAt('guess')).toHaveLength(6);
+    expect(playsAt('say')).toHaveLength(8);
+    for (const p of [...GUESSES, ...SAYS]) {
+      expect(playById(p.id)).toBe(p);
+      expect(SETS[p.film.set], p.id).toBeTruthy();
+      const cast = new Set(p.film.cast.split(';').map((x) => x.trim().split(/\s+/)[0] ?? ''));
+      expect([...cast].every((n) => people.has(n)), p.id).toBe(true);
+      expect(rehearse(`${p.film.open}; ${p.film.then['next'] ?? ''}`, cast, new Set()), p.id).toEqual([]);
+      for (const pic of Object.values(p.film.pics)) expect(cardPic(pic)).toContain('<svg');
+    }
+    for (const g of GUESSES) { expect(g.choices[0]?.id).toBe('next'); expect(Object.keys(g.film.pics).sort()).toEqual(g.choices.map((c) => c.id).sort()); }
+    for (const s of SAYS) expect(Object.keys(s.film.pics)).toEqual(['a', 'b']);
+  });
+  it('拼成一句話，示範越來越少', () => {
+    expect(SAYS.map(wholeSay)).toContain('我好生氣，我還想玩。');
+    expect(SAYS.map(wholeSay)).toContain('我不想等，還要多久？');
+    expect([0, 1, 2, 9].map(modelLevel)).toEqual([0, 1, 2, 2]);
+  });
+  it('從來不出現難聽的話，免得孩子跟著學', () => {
+    for (const t of childTexts()) expect(t).not.toMatch(/討厭你|打你|笨蛋|走開啦/);
   });
 });

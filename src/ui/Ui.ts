@@ -7,6 +7,7 @@ import { EVENTS, KINDS } from '../data/events';
 import { FEELINGS, NEEDS, PARK, sentence } from '../data/lines';
 import type { FeelingId, NeedId } from '../data/lines';
 import { buildingSvg } from '../art/places';
+import { GUESSES, PLAYS, SAYS } from '../data/plays';
 import { PLACES, SCENARIOS } from '../data/town';
 import { zy } from './zy';
 
@@ -174,6 +175,62 @@ export class Ui {
       this.stopCards = () => clearInterval(timer);
     });
   }
+  /** 拼句子：點圖卡，卡片依序跳進句子裡。太久沒點先亮起來，再久就自己跳進去。 */
+  build(parts: readonly Card[], onPick: (text: string) => void): Promise<void> {
+    this.clearCards();
+    return new Promise((resolve) => {
+      const row = el('div', 'options sentence');
+      this.cards = row;
+      let waited = 0;
+      const all = parts.map((c, i) => {
+        const b = button('option', c.label, `<span class="pic">${c.svg}</span>${zy(c.label)}<span class="nth">${i + 1}</span>`, () => pick(b));
+        b.dataset['id'] = c.id;
+        return b;
+      });
+      const pick = (b: HTMLElement): void => {
+        // 句子有順序：點到後面那張時，亮起要先點的那張
+        const turn = all.find((x) => !x.classList.contains('said'));
+        if (!turn) return;
+        if (b !== turn && !b.classList.contains('said')) { turn.classList.add('hint'); return; }
+        if (b !== turn) return;
+        waited = 0;
+        b.classList.remove('hint');
+        b.classList.add('said');
+        onPick(b.getAttribute('aria-label') ?? '');
+        if (all.every((x) => x.classList.contains('said'))) { this.stopCards?.(); this.stopCards = null; resolve(); }
+      };
+      row.append(...all);
+      this.quizBox().append(row);
+      this.fit();
+      const timer = window.setInterval(() => {
+        if (this.modal || document.hidden) return;
+        waited += 250 * Math.min(this.speed, 4);
+        const turn = all.find((x) => !x.classList.contains('said'));
+        if (waited >= 9000) turn?.classList.add('hint');
+        if (waited >= 22000 && turn) pick(turn);
+      }, 250);
+      this.stopCards = () => clearInterval(timer);
+    });
+  }
+  /** 換孩子開口。不錄音、不打分數；說完按一下。一直沒按也會往下演。 */
+  mySay(label: string): Promise<void> {
+    this.clearCards();
+    return new Promise((resolve) => {
+      const row = el('div', 'options');
+      this.cards = row;
+      const done = (): void => { this.clearCards(); resolve(); };
+      row.append(button('option mysay', label, `<span class="pic">${critterSvg('bobo', 'happy')}</span>${zy(label)}`, done));
+      this.quizBox().append(row);
+      this.fit();
+      let waited = 0;
+      const timer = window.setInterval(() => {
+        if (this.modal || document.hidden) return;
+        waited += 250 * Math.min(this.speed, 4);
+        if (waited >= 45000) done();
+      }, 250);
+      this.stopCards = () => clearInterval(timer);
+    });
+  }
   /** 唸到哪一個，哪一個就亮起來 */
   reading(id: string | null): void {
     this.root.querySelectorAll<HTMLElement>('.option').forEach((o) => o.classList.toggle('reading', o.dataset['id'] === id));
@@ -200,7 +257,7 @@ export class Ui {
       const { box, close } = this.panel('town');
       const done = (id: string | null): void => { close(); resolve(id); };
       const g = el('div', 'streets');
-      for (const p of PLACES) {
+      for (const p of [...PLACES, ...PLAYS]) {
         const at = progress.find((x) => x.id === p.id);
         const stars = Array.from({ length: at?.total ?? 0 }, (_, i) => `<i class="${i < (at?.done ?? 0) ? 'on' : ''}"></i>`).join('');
         const b = button('place', p.name, `${buildingSvg(p.roof, p.wall, p.sign)}${zy(p.name)}<span class="stars">${stars}</span>`, () => { onPeek(p.name); done(p.id); });
@@ -341,6 +398,8 @@ export class Ui {
       const first = seen.filter((x) => (save.townTries[x.id] ?? 0) === 0).length;
       return `<tr><td>${p.name}</td><td>${seen.length}／${list.length} 題</td><td>${seen.length ? `${first} 題` : '還沒玩'}</td></tr>`;
     }).join('');
+    const guessed = GUESSES.filter((g) => save.town[g.id]);
+    const spoke = SAYS.filter((s) => save.town[s.id]);
     const played = EVENTS.filter((e) => save.counts[e.id]).length;
     box.innerHTML = `<div class="sheet"><h1>家長區</h1>
       <p>這是練習工具，不是治療，也不做診斷。紀錄只存在這台裝置。</p>
@@ -354,7 +413,10 @@ export class Ui {
       <p>看過 ${played}／${EVENTS.length} 個故事。${said ? `孩子說過：${said}。` : '孩子還沒用過「我要說」按鈕。'}</p>
       <h2>小鎮情境題</h2><p>「一次就選到」是最近一次玩的結果。</p>
       <table><tr><th>地方</th><th>看過</th><th>一次就選到</th></tr>${townRows}</table>
+      <p>猜猜看：看過 ${guessed.length}／${GUESSES.length} 段，最近一次猜到 ${guessed.filter((g) => !save.townTries[g.id]).length} 段。換你說：練過 ${spoke.length}／${SAYS.length} 句。同一句玩越多次，示範越少。</p>
       <h2>怎麼陪玩</h2><ul>
+      <li>「換你說」不會錄音。孩子說完再按「我說好了」；說一半、說得不清楚都可以。</li>
+      <li>孩子生氣說了難聽的話，先說出他的心情：「你好生氣，你還想玩。」再請他說一次遊戲裡的句子。答案可以還是「不行」。</li>
       <li>先等 5 秒，讓孩子自己注意到，不急著提醒。</li>
       <li>孩子按左上角「我要說」時，請真的回應，例如給抱抱或調小聲。</li>
       <li>選到不合適的做法時，一起看對方的臉就好，不用說「錯了」。</li>

@@ -9,6 +9,7 @@ export const LINES = {
   whatDo: '你可以做什麼？', lookFace: '看看他的臉。',
   startled: '他嚇到了。', sadder: '他更難過了。', angrier: '他不喜歡這樣。',
   tryAgain: '我們換一個方法。', askHow: '要怎麼辦呢？', askWhich: '你覺得要選哪一個呢？',
+  askNext: '等一下會怎麼樣呢？', guessed: '你猜對了！', letsSee: '我們來看看！', yourSay: '換你說說看！', saidIt: '我說好了',
   howFeel: '他覺得怎麼樣？', whatNeed: '他需要什麼？',
   better: '他覺得好多了。', space: '等一下，他就好多了。', dream: '他睡得好舒服。',
   night: '天黑了，大家晚安。', morning: '早安！',

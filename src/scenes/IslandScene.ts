@@ -14,6 +14,9 @@ import { recordEvent, recordTown, writeSave } from '../core/save';
 import type { SaveData } from '../core/save';
 import { ACTION_WORD, EVENTS, eventById } from '../data/events';
 import type { CountStep, EventId, IslandEvent } from '../data/events';
+import { LINES } from '../data/lines';
+import { isGuess, modelLevel, playById, PLAYS, playsAt, wholeSay } from '../data/plays';
+import type { Guess, Play, Say } from '../data/plays';
 import { askFor, FEEL_ART, filmOf, namesIn, nextAt, openAt, PLACES, scenarioById, SCENARIOS, seasonOf } from '../data/town';
 import type { Scenario } from '../data/town';
 import { sentence } from '../data/lines';
@@ -828,12 +831,12 @@ export class IslandScene extends Phaser.Scene {
     const { ui, save, audio } = this.sv;
     this.busy = true;
     audio.play('pop');
-    let next = first ? scenarioById(first) : undefined;
+    let next: Scenario | Play | undefined = first ? scenarioById(first) ?? playById(first) : undefined;
     let straight = first === 'park3d';
     for (;;) {
       if (!next) {
-        const open = (place: string): readonly Scenario[] => openAt(place, seasonOf(new Date().getMonth() + 1), save.settings.allSeasons);
-        const place = straight ? 'park3d' : await ui.town(PLACES.map((p) => {
+        const open = (place: string): readonly (Scenario | Play)[] => PLAYS.some((p) => p.id === place) ? playsAt(place) : openAt(place, seasonOf(new Date().getMonth() + 1), save.settings.allSeasons);
+        const place = straight ? 'park3d' : await ui.town([...PLACES, ...PLAYS].map((p) => {
           const list = open(p.id);
           return { id: p.id, total: list.length, done: list.filter((s) => save.town[s.id]).length };
         }), (name) => audio.say(name));
@@ -849,7 +852,7 @@ export class IslandScene extends Phaser.Scene {
         next = nextAt(open(place), save.town, this.townLast);
         if (!next) break;
       }
-      const tries = await this.playScenario(next);
+      const tries = 'film' in next ? (isGuess(next) ? await this.playGuess(next) : await this.playSay(next)) : await this.playScenario(next);
       recordTown(save, next.id, tries);
       writeSave(save);
       this.townLast = next.id;
@@ -938,6 +941,94 @@ export class IslandScene extends Phaser.Scene {
       left = left.filter((c) => c.id !== id);
       ui.clearAll();
     }
+  }
+
+  /** 開始演一段玩法：布景、角色、字幕 */
+  private async setUp(play: Play, texts: readonly string[]): Promise<{ stage: Stage; show: Director; tell: (text: string) => Promise<void> }> {
+    const { ui, audio } = this.sv;
+    this.townNow = play.id;
+    audio.prepare([play.q, play.ok, ...texts]);
+    const [backdrop] = await Promise.all([buildSet(this.game, play.film.set), buildFor(this.game, namesIn(play.film))]);
+    const stage = this.openStage(backdrop);
+    ui.setStage(stage.rect);
+    const tell = (text: string): Promise<void> => {
+      ui.caption(text, () => audio.speak(text));
+      return stage.wait(audio.speak(text));
+    };
+    await stage.wait(350);
+    return { stage, show: new Director(stage, play.film, ui), tell };
+  }
+  /** 演完結果，回小鎮 */
+  private async wrapUp(play: Play, stage: Stage, tell: (text: string) => Promise<void>): Promise<void> {
+    this.sv.audio.play('yay');
+    this.sv.ui.cheer();
+    await stage.wait(700);
+    await tell(play.ok);
+    await stage.wait(700);
+    this.townNow = null;
+    this.closeStage();
+    this.busy = true; // 還在小鎮裡
+  }
+
+  /** 猜猜看：短片停在一半，猜接下來的事。猜哪一個都播真的結果。回傳 0 猜到、1 沒猜到 */
+  private async playGuess(g: Guess): Promise<number> {
+    const { ui, audio } = this.sv;
+    const { stage, show, tell } = await this.setUp(g, [LINES.askNext, LINES.guessed, LINES.letsSee, ...g.choices.map((c) => c.text)]);
+    const told = tell(g.q);
+    await show.run(g.film.open);
+    await told;
+    const cards = shuffle(g.choices);
+    const picking = ui.quiz(cards.map((c) => ({ id: c.id, svg: cardPic(g.film.pics[c.id] ?? 'star'), label: c.text })), 'next');
+    let picked = false;
+    const asked = show.ask(LINES.askNext);
+    void (async () => {
+      await stage.wait(asked.ms + 200);
+      asked.off();
+      for (const c of cards) {
+        if (picked) return;
+        ui.reading(c.id);
+        await stage.wait(audio.speak(c.text) + 250);
+      }
+      if (!picked) ui.reading(null);
+    })();
+    const id = await picking;
+    picked = true;
+    asked.off();
+    if (!stage.alive) return new Promise(() => undefined);
+    audio.play('pop');
+    await tell(id === 'next' ? LINES.guessed : LINES.letsSee);
+    await show.run(g.film.then['next'] ?? '');
+    await this.wrapUp(g, stage, tell);
+    return id === 'next' ? 0 : 1;
+  }
+
+  /** 換你說：拼一句話 → 聽示範（越玩越少）→ 孩子自己說 → 大人回應 */
+  private async playSay(s: Say): Promise<number> {
+    const { ui, audio, save } = this.sv;
+    const whole = wholeSay(s);
+    const level = modelLevel(save.town[s.id] ?? 0);
+    const { stage, show, tell } = await this.setUp(s, [LINES.yourSay, whole, ...s.parts]);
+    await show.run(s.film.open);
+    const told = tell(s.q);
+    await ui.build(s.parts.map((text, i) => ({ id: String(i), svg: cardPic(s.film.pics[i ? 'b' : 'a'] ?? 'talk'), label: text })), (text) => { if (level < 2) audio.speak(text, 'kid'); });
+    if (!stage.alive) return new Promise(() => undefined);
+    void told;
+    await stage.wait(level < 2 ? 1300 : 400);
+    if (level < 2) {
+      const model = show.ask(level === 0 ? whole : s.parts[0]);
+      await stage.wait(model.ms + 200);
+      model.off();
+    }
+    ui.caption(whole, () => audio.speak(whole, 'kid'));
+    const mine = ui.mySay(LINES.saidIt);
+    audio.line('yourSay');
+    await mine;
+    if (!stage.alive) return new Promise(() => undefined);
+    audio.play('found');
+    show.cast.get('bobo')?.hop(1, 10);
+    await show.run(s.film.then['next'] ?? '');
+    await this.wrapUp(s, stage, tell);
+    return 0;
   }
 
   /** 重看：開場 → 換孩子點 → 圓滿的做法 */

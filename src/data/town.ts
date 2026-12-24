@@ -46,7 +46,7 @@ export function openAt(place: string, season: Season, everySeason = false): read
   return SCENARIOS.filter((s) => s.place === place && (everySeason || s.season === 'all' || s.season === season));
 }
 /** 先玩沒看過的；都看過就挑看最少次的，並避開剛剛那一題 */
-export function nextAt(list: readonly Scenario[], seen: Readonly<Record<string, number>>, last = ''): Scenario | undefined {
+export function nextAt<T extends { readonly id: string }>(list: readonly T[], seen: Readonly<Record<string, number>>, last = ''): T | undefined {
   const pool = list.length > 1 ? list.filter((s) => s.id !== last) : list;
   return [...pool].sort((a, b) => (seen[a.id] ?? 0) - (seen[b.id] ?? 0))[0];
 }

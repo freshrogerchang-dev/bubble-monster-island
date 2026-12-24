@@ -5,6 +5,7 @@ import { buildTextures } from './art/textures';
 import { IslandAudio } from './audio/audio';
 import { freshSave, loadSave, writeSave } from './core/save';
 import { eventById } from './data/events';
+import { playById } from './data/plays';
 import { scenarioById } from './data/town';
 import { IslandScene } from './scenes/IslandScene';
 import type { Services } from './scenes/IslandScene';
@@ -17,7 +18,7 @@ const params = new URLSearchParams(location.search);
 const speed = Math.min(20, Math.max(1, Number(params.get('speed')) || 1));
 const firstEvent = eventById(params.get('event') ?? '')?.id ?? null;
 /** ?town=home.bedtime 直接演某一題 */
-const firstTown = scenarioById(params.get('town') ?? '')?.id ?? null;
+const firstTown = (scenarioById(params.get('town') ?? '') ?? playById(params.get('town') ?? ''))?.id ?? null;
 
 const save = loadSave();
 const audio = new IslandAudio(() => save.settings);
