@@ -13,9 +13,9 @@ import type { Stage } from './Stage';
 type Img = Phaser.GameObjects.Image;
 type Thing = Critter | Img;
 export const isSpecies = (n: string): n is Species => ([...SPECIES, ...TOWNSFOLK] as string[]).includes(n);
-const KIDS: Partial<Record<Species, number>> = { bobo: 0.78, mimi: 0.78, kiki: 0.76, baby: 0.6 };
+const KIDS: Partial<Record<Species, number>> = { bobo: 0.78, mimi: 0.78, kiki: 0.76, baby: 0.6, anan: 0.84, ball1: 0.52, ball2: 0.52, ball3: 0.52, ball4: 0.52, ball5: 0.52 };
 /** 放在角色後面的大東西 */
-const BEHIND = new Set(['puddle', 'leaves', 'bed', 'bench', 'chair', 'toilet', 'sink', 'fridge', 'bin', 'slide', 'tv', 'waitsign', 'redlight', 'greenlight', 'bus', 'tulip', 'grill', 'panel', 'ticket', 'sun', 'picturelist', 'bush']);
+const BEHIND = new Set(['puddle', 'leaves', 'bed', 'bench', 'chair', 'toilet', 'sink', 'fridge', 'bin', 'slide', 'tv', 'waitsign', 'redlight', 'greenlight', 'bus', 'tulip', 'grill', 'panel', 'ticket', 'sun', 'picturelist', 'bush', 'flag']);
 
 /** 照著劇本演。關掉舞台後，未完成的指令永遠不會繼續。 */
 export class Director {
@@ -31,17 +31,17 @@ export class Director {
   constructor(private readonly s: Stage, film: Film, private readonly ui: Ui) {
     this.floor = SETS[film.set].floor;
     for (const part of film.cast.split(';')) {
-      const [name = '', x = '0', mood = 'calm'] = part.trim().split(/\s+/);
-      this.enter(name, Number(x), mood as Mood);
+      const [name = '', x = '0', mood = 'calm', side = ''] = part.trim().split(/\s+/);
+      this.enter(name, Number(x), mood as Mood, side === 'left');
     }
     // 小朋友站前面，才不會被大人擋住
     for (const [name, c] of this.cast) if (KIDS[name as Species]) s.toFront(c);
     s.onTick((dt) => this.tick(dt));
   }
 
-  private enter(name: string, x: number, mood: Mood): void {
+  private enter(name: string, x: number, mood: Mood, left = false): void {
     if (!isSpecies(name)) throw new Error(`沒有這個角色：${name}`);
-    this.cast.set(name, this.s.critter(name, x, mood, KIDS[name] ?? 1.05, this.floor));
+    this.cast.set(name, this.s.critter(name, x, mood, KIDS[name] ?? 1.05, this.floor, left));
   }
   private actor(name: string): Critter {
     const c = this.cast.get(name);
@@ -119,6 +119,21 @@ export class Director {
         return;
       }
       case 'add': this.enter(n, Number(p), (q || 'calm') as Mood); return;
+      case 'merge': { // 兩個角色合體成第三個
+        const [x, y] = [this.actor(n), this.actor(p)];
+        const mid = (x.x + y.x) / 2;
+        x.walk(mid - 14, x.y, 600);
+        y.walk(mid + 14, y.y, 600);
+        await s.wait(620);
+        s.sfx('found');
+        await s.move([x, y], { x: mid, scale: 0.2 }, 260, 'Back.easeIn');
+        for (const [name, c] of [[n, x], [p, y]] as const) { this.cast.delete(name); c.destroy(); }
+        this.enter(q, mid, 'happy');
+        const c = this.actor(q);
+        const full = c.scaleX;
+        c.setScale(0.2);
+        return s.move(c, { scale: full }, 380, 'Back.easeOut');
+      }
       case 'put': {
         const size = Number(r) || 50;
         const img = s.prop(n as TextureId, Number(p), 0, size);
@@ -170,7 +185,7 @@ export class Director {
         if (this.quiet) return;
         const c = this.actor(n);
         const text = a.slice(1).join(' ');
-        const ms = Math.max(1300, s.audio.speak(text, n === 'bobo' || n === 'mimi' || n === 'kiki' ? 'kid' : 'grown'));
+        const ms = Math.max(1300, s.audio.speak(text, KIDS[n as Species] ? 'kid' : 'grown'));
         const at = s.toCss(c.x, this.headY(c));
         const off = this.ui.bubble(text, at.x, at.y);
         c.hop(2, 8);

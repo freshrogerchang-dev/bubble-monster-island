@@ -12,12 +12,13 @@ export const wrap = (w: number, h: number, body: string): string =>
   dedupe(  `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`);
 
 export type Species = 'bobo' | 'mimi' | 'baby' | 'dog' | 'duck' | 'frog'
-  | 'mama' | 'papa' | 'grandma' | 'auntie' | 'doctor' | 'clerk' | 'teacher' | 'stranger' | 'kiki';
+  | 'mama' | 'papa' | 'grandma' | 'auntie' | 'doctor' | 'clerk' | 'teacher' | 'stranger' | 'kiki'
+  | 'anan' | 'ball1' | 'ball2' | 'ball3' | 'ball4' | 'ball5';
 export type Mood =
   | 'calm' | 'happy' | 'sad' | 'cry' | 'angry' | 'scared' | 'surprised' | 'tired' | 'sleep' | 'pain';
 export const SPECIES: readonly Species[] = ['bobo', 'mimi', 'baby', 'dog', 'duck', 'frog'];
 /** 小鎮裡的人，第一次進小鎮才載入 */
-export const TOWNSFOLK: readonly Species[] = ['mama', 'papa', 'grandma', 'auntie', 'doctor', 'clerk', 'teacher', 'stranger', 'kiki'];
+export const TOWNSFOLK: readonly Species[] = ['mama', 'papa', 'grandma', 'auntie', 'doctor', 'clerk', 'teacher', 'stranger', 'kiki', 'anan', 'ball1', 'ball2', 'ball3', 'ball4', 'ball5'];
 export const MOODS: readonly Mood[] = [
   'calm', 'happy', 'sad', 'cry', 'angry', 'scared', 'surprised', 'tired', 'sleep', 'pain',
 ];
@@ -32,7 +33,49 @@ const torso = (c: string, belly: string): string =>
   `<path d="M60 22C88 22 104 50 104 80C104 108 86 119 60 119C34 119 16 108 16 80C16 50 32 22 60 22Z" fill="${c}" ${S}/><ellipse cx="60" cy="97" rx="24" ry="16" fill="${belly}"/><path d="M34 42Q41 32 51 30" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="5" stroke-linecap="round"/>`;
 
 const apron = (c: string): string => `<path d="M40 88H80L84 116Q60 122 36 116Z" fill="${c}" ${thin}/>`;
+/**
+ * 球球龍（原創）：有幾顆圓球，就是數字幾；肚子上也有數字。和 tools/blender/balls.py 的 3D 模型同一家人。
+ * 球一樣大、一深一淺；身體往上捲，舞台才放得下五顆。
+ */
+const BALLS: Record<number, readonly [string, string, string]> = {
+  1: ['#2fb5a8', '#8fe3d9', '#137a70'], 2: ['#4a98ea', '#a6d1fa', '#1f5fa8'], 3: ['#7cc23c', '#c6e98e', '#4a8519'],
+  4: ['#9a70e4', '#d2bcf9', '#5f39a3'], 5: ['#f58c35', '#fcca92', '#b45713'],
+};
+const DIGIT: Record<number, string> = {
+  1: 'M-6 -7L2 -12V12', 2: 'M-8 -6Q-6 -13 1 -12Q9 -11 7 -3Q5 2 -8 12H9', 3: 'M-7 -10Q0 -15 6 -9Q8 -2 -1 -1Q9 0 7 8Q2 15 -8 9',
+  4: 'M4 12V-12L-9 4H10', 5: 'M7 -12H-6L-7 -2Q3 -6 7 2Q8 11 -1 12Q-6 12 -8 8',
+};
+const COIL = [[0, 0], [93, 0], [162, -63], [162, -156], [103, -227]] as const;
+const TAIL = [[1, 0.1], [1, 0.1], [1, -0.35], [0.75, -0.65], [-0.9, -0.45]] as const;
+export const countOf = (s: Species): number => (s.startsWith('ball') ? Number(s.slice(4)) : 0);
+/** 球球龍的畫布比別人大；ox 是頭的中心、top 是往上多出來的高度 */
+export function dinoBox(n: number, left = false): { readonly w: number; readonly h: number; readonly ox: number; readonly top: number } {
+  const w = 120 + Math.max(...COIL.slice(0, n).map((c) => c[0])) + 40;
+  const top = 26 + Math.max(0, ...COIL.slice(0, n).map((c) => -c[1])) + (n > 3 ? 22 : 0);
+  return { w, h: CRITTER_H + top, ox: left ? w - 60 : 60, top };
+}
+const dino = (n: number, left = false): string => {
+  const [main, light, dark] = BALLS[n] ?? ['#fff', '#fff', INK];
+  const m = left ? -1 : 1;
+  const at = COIL.slice(0, n).map(([x, y]) => [60 + x * m, 66 + y] as const);
+  const [tx, ty] = at[n - 1] ?? [60, 66];
+  const [dx, dy] = TAIL[n - 1] ?? [1, 0];
+  const len = Math.hypot(dx, dy);
+  const [ux, uy] = [(dx * m) / len, dy / len];
+  const p = (along: number, side: number): string => `${(tx + ux * along - uy * side).toFixed(1)} ${(ty + uy * along + ux * side).toFixed(1)}`;
+  const paws = (x: number): string => `<ellipse cx="${x - 19}" cy="121" rx="14" ry="8" fill="${dark}" ${S}/><ellipse cx="${x + 19}" cy="121" rx="14" ry="8" fill="${dark}" ${S}/>`;
+  const orb = (i: number): string => {
+    const [x, y] = at[i] ?? [60, 66];
+    return `<circle cx="${x}" cy="${y}" r="52" fill="${i % 2 ? light : main}" ${S}/><path d="M${x - 34} ${y - 20}Q${x - 24} ${y - 36} ${x - 8} ${y - 40}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="6" stroke-linecap="round"/>`;
+  };
+  return `<path d="M${p(44, -17)}L${p(76, 0)}L${p(44, 17)}Z" fill="${dark}" ${S}/>${at.slice(0, 2).map(([x]) => paws(x)).join('')}${at.map((_, i) => orb(n - 1 - i)).join('')}`
+    + `<path d="M26 26L22 -8L48 15ZM94 26L98 -8L72 15Z" fill="${dark}" ${S}/><ellipse cx="60" cy="97" rx="29" ry="20" fill="#fff6dc" ${thin}/><path transform="translate(60 97) scale(1.12)" d="${DIGIT[n] ?? ''}" fill="none" stroke="#33241e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`;
+};
+/** 球球龍的臉小一點、高一點，把肚子留給數字 */
+export const DINO_FACE = { k: 0.8, y: -30.6 } as const;
 const BODY: Record<Species, string> = {
+  ball1: dino(1), ball2: dino(2), ball3: dino(3), ball4: dino(4), ball5: dino(5),
+  anan: `${feet('#b98a5e')}${torso('#f0d3ae', '#fff4e2')}<path d="M22 46Q26 12 60 12Q94 12 98 46Q60 32 22 46Z" fill="#7cb98c" ${S}/><path d="M18 48Q60 32 102 48" fill="none" stroke="#5a9a6d" stroke-width="9" stroke-linecap="round"/><circle cx="60" cy="10" r="8" fill="#fffbe8" ${thin}/>`,
   bobo: `<path d="M44 26Q38 12 32 10M76 26Q82 12 88 10" fill="none" ${S}/><circle cx="31" cy="10" r="7" fill="#fff3b8" ${thin}/><circle cx="89" cy="10" r="7" fill="#fff3b8" ${thin}/>${feet('#7cc9b8')}${torso('#a5e0d2', '#dcf6ef')}`,
   mimi: `<path d="M26 44L24 12L50 27ZM94 44L96 12L70 27Z" fill="#f3aebf" ${S}/>${feet('#e88fa6')}${torso('#f7c1ce', '#fdeaef')}`,
   baby: `<path d="M60 24Q52 10 62 6Q70 8 64 15" fill="none" ${S}/>${feet('#eec25e')}${torso('#fbe08f', '#fff6d6')}`,
@@ -71,10 +114,14 @@ const FACE: Record<Mood, string> = {
   pain: line('M36 54L53 62L36 70M84 54L67 62L84 70', 5) + line('M44 90Q49 82 54 90Q59 98 64 90Q69 82 76 90'),
 };
 
-export const bodySvg = (s: Species): string => wrap(CRITTER_W, CRITTER_H, BODY[s]);
+export const bodySvg = (s: Species, left = false): string => {
+  const n = countOf(s);
+  if (!n) return wrap(CRITTER_W, CRITTER_H, BODY[s]);
+  const { w, h, ox, top } = dinoBox(n, left);
+  return wrap(w, h, `<g transform="translate(${ox - 60} ${top})">${dino(n, left)}</g>`);
+};
 export const faceSvg = (m: Mood): string => wrap(CRITTER_W, CRITTER_H, FACE[m]);
-export const critterSvg = (s: Species, m: Mood): string =>
-  wrap(CRITTER_W, CRITTER_H, BODY[s] + FACE[m] + (hasPupils(m) ? EYES.map((e) => `<circle cx="${e.x}" cy="${e.y + 1}" r="5.5" fill="#3b2a24"/>`).join('') : ''));
+export const critterSvg = (s: Species, m: Mood): string => wrap(CRITTER_W, CRITTER_H, critterPart(s, m));
 
 /** 數字果凍：n 個圓潤小格，5 個一欄，最上面那格有臉。原創配色。 */
 export const JELLY_COLORS = ['#8fd6cf', '#f4a9bd', '#c9d977', '#b9a3e3', '#f2b36b', '#8fc3ec', '#ee9384', '#96d8a4', '#e8cf62', '#c3b4ee'] as const;
@@ -181,5 +228,11 @@ export const scenerySvg = (id: SceneryId): string => {
   return wrap(w, h, body);
 };
 /** 角色片段（不含外層 svg），給選項圖卡組合用 */
-export const critterPart = (s: Species, m: Mood): string =>
-  BODY[s] + FACE[m] + (hasPupils(m) ? EYES.map((e) => `<circle cx="${e.x}" cy="${e.y + 1}" r="5.5" fill="#3b2a24"/>`).join('') : '');
+export const critterPart = (s: Species, m: Mood): string => {
+  const face = FACE[m] + (hasPupils(m) ? EYES.map((e) => `<circle cx="${e.x}" cy="${e.y + 1}" r="5.5" fill="#3b2a24"/>`).join('') : '');
+  const n = countOf(s);
+  if (!n) return BODY[s] + face;
+  const { w, h, top } = dinoBox(n);
+  const k = Math.min(CRITTER_W / w, CRITTER_H / h);
+  return `<g transform="translate(${(CRITTER_W - w * k) / 2} ${CRITTER_H - (h - top) * k}) scale(${k})">${BODY[s]}<g transform="translate(12 -5.6) scale(${DINO_FACE.k})">${face}</g></g>`;
+};

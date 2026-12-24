@@ -14,6 +14,7 @@ export const SCENARIOS = data as readonly Scenario[];
 
 export interface Place { readonly id: string; readonly name: string; readonly roof: string; readonly wall: string; readonly sign: PropId }
 export const PLACES: readonly Place[] = [
+  { id: 'play', name: '一起玩', roof: '#f5b26b', wall: '#fff3d6', sign: 'dino' },
   { id: 'home', name: '家裡', roof: '#ee9384', wall: '#fbeacb', sign: 'bed' },
   { id: 'grandma', name: '奶奶家', roof: '#b9a3e3', wall: '#f6effb', sign: 'mooncake' },
   { id: 'friend', name: '朋友家', roof: '#8fc3ec', wall: '#e6f3e3', sign: 'toybear' },

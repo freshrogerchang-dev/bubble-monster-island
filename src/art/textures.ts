@@ -1,5 +1,5 @@
 import type * as Phaser from 'phaser';
-import { bodySvg, faceSvg, iconSvg, ICONS, jellySvg, MOODS, SCENERY, scenerySvg, SPECIES, TOWNSFOLK, wrap } from './svg';
+import { bodySvg, countOf, faceSvg, iconSvg, ICONS, jellySvg, MOODS, SCENERY, scenerySvg, SPECIES, TOWNSFOLK, wrap } from './svg';
 import type { IconId, SceneryId, Species } from './svg';
 import { PROPS } from './props';
 import type { PropId } from './props';
@@ -52,7 +52,10 @@ export async function buildTextures(game: Phaser.Game): Promise<void> {
 export async function buildFor(game: Phaser.Game, names: Iterable<string>): Promise<void> {
   const jobs: Promise<void>[] = [];
   for (const n of new Set(names)) {
-    if ((TOWNSFOLK as readonly string[]).includes(n)) jobs.push(addSvg(game, `body-${n}`, bodySvg(n as Species)));
+    if ((TOWNSFOLK as readonly string[]).includes(n)) {
+      jobs.push(addSvg(game, `body-${n}`, bodySvg(n as Species)));
+      if (countOf(n as Species)) jobs.push(addSvg(game, `body-${n}-left`, bodySvg(n as Species, true)));
+    }
     else if (n in PROPS) jobs.push(addSvg(game, n, wrap(100, 100, PROPS[n as PropId])));
   }
   await Promise.all(jobs);

@@ -90,5 +90,9 @@ export const PROPS = {
   sand: `${path('M6 84Q20 44 50 40Q80 44 94 84Z', '#ecd49a')}${dot(40, 62, 2.5, INK)}${dot(58, 70, 2.5, INK)}${dot(52, 54, 2.5, INK)}`,
   sash: `${rect(16, 8, 68, 84, 5, '#dff1fb')}${line('M50 8V92M16 50H84', 5)}`,
   bang: path('M50 4L60 30L88 16L74 42L98 54L70 60L80 90L54 72L40 96L36 68L6 74L26 52L4 34L34 36Z', '#ffe27a'),
+  carrot: `${path('M44 30Q36 6 28 10M50 28Q50 2 56 6M56 30Q66 8 74 14', 'none').replace(INK, '#5f9d57')}${path('M30 32Q50 20 70 32Q68 70 50 94Q32 70 30 32Z', '#f2954a')}${line('M38 46H50M60 56H50M44 68H54', 3)}`,
+  flag: `${line('M26 6V94', 7)}${path('M28 10H88L74 30L88 50H28Z', '#ee7f72')}`,
+  flower: `${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="50" cy="24" rx="17" ry="20" transform="rotate(${a} 50 50)" fill="#f3a95c" ${thin}/>`).join('')}${dot(50, 50, 20, '#fff6dc', S)}${smile(50, 48)}`,
+  dino: `${path('M20 30L16 4L40 20ZM80 30L84 4L60 20Z', '#b45713')}${dot(50, 54, 36, '#f58c35', S)}${dot(38, 46, 8, '#fff', thin)}${dot(62, 46, 8, '#fff', thin)}${dot(39, 47, 4, '#3b2a24')}${dot(61, 47, 4, '#3b2a24')}${line('M40 62Q50 72 60 62', 4)}`,
 } as const;
 export type PropId = keyof typeof PROPS;

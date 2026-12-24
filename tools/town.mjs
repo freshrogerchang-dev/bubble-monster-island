@@ -1,5 +1,5 @@
 // 小鎮全題檢查：node tools/town.mjs [網址] [題目,逗號分隔]（例：home.bedtime）
-// 每一題都先選兩個不合適的做法，再選合適的；加上 SHOTS=1 會截圖到 .cache/town/<題目>-<0..3>.png（比較慢）
+// 每一題都先選完不合適的做法，再選合適的；合適的做法不只一個時，其他的也各演一次；加上 SHOTS=1 會截圖到 .cache/town/<題目>-<0..3>.png（比較慢）
 import { chromium } from 'playwright-core';
 import { mkdirSync, readFileSync } from 'node:fs';
 const url = process.argv[2] ?? 'http://127.0.0.1:4190/', only = process.argv[3]?.split(',');
@@ -50,7 +50,7 @@ await Promise.all([0, 1, 2, 3].map(async () => {
         await appeared('cheer'); await shot(3); await appeared(s.ok);
         await p.locator('.town').waitFor();
         const save = await p.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
-        if (save.town[id] !== 1 || save.townTries[id] !== 2) throw new Error('存檔不對');
+        if (save.town[id] !== 1 || save.townTries[id] !== s.choices.filter((c) => !c.ok).length) throw new Error('存檔不對');
       } catch (e) { errors.push(e.message.split('\n')[0].slice(0, 200)); }
       const bad = errors.splice(0); out.push([!bad.length, id, Date.now() - t0, bad.join(' | ')]);
       if (bad.length) console.log('FAIL', id, bad.join(' | '));
@@ -59,6 +59,20 @@ await Promise.all([0, 1, 2, 3].map(async () => {
     await ctx.close();
   }
 }));
+// 其他合適的做法
+const more = all.flatMap((s) => s.choices.filter((c) => c.ok).slice(1).map((c) => [s, c.id])), total = all.length + more.length;
+await Promise.all([0, 1, 2, 3].map(async () => {
+  for (let job; (job = more.shift()); ) {
+    const [s, c] = job, errors = [], t0 = Date.now(), ctx = await b.newContext({ viewport: { width: 360, height: 640 }, hasTouch: true }), p = await ctx.newPage();
+    p.setDefaultTimeout(20000); p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => { if (['error', 'warning'].includes(m.type())) errors.push(m.text().slice(0, 200)); });
+    try {
+      await p.goto(`${url}?speed=16&town=${s.id}`); await p.locator('.go').dispatchEvent('click'); await p.locator(`.option[data-id="${c}"]`).dispatchEvent('click');
+      await p.waitForFunction(([k, id]) => JSON.parse(localStorage.getItem(k) ?? '{}').town?.[id] === 1, [KEY, s.id], { polling: 100 });
+    } catch (e) { errors.push(e.message.split('\n')[0].slice(0, 200)); }
+    out.push([!errors.length, `${s.id}:${c}`, Date.now() - t0]); if (errors.length) console.log('FAIL', s.id, c, errors.join(' | '));
+    await ctx.close();
+  }
+}));
 await b.close();
-console.log(`${out.filter((x) => x[0]).length}/${all.length} 題通過，最慢 ${Math.max(...out.map((x) => x[2]))}ms`);
-process.exit(out.length === all.length && out.every((x) => x[0]) ? 0 : 1);
+console.log(`${out.filter((x) => x[0]).length}/${total} 項通過（${all.length} 題，加上其他合適的做法），最慢 ${Math.max(...out.map((x) => x[2]))}ms`);
+process.exit(out.length === total && out.every((x) => x[0]) ? 0 : 1);

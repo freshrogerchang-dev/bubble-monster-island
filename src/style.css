@@ -97,9 +97,10 @@ button:focus-visible { outline: 4px solid #3b6fa0; outline-offset: 3px; }
 .tvpick .grid { overflow-y: auto; touch-action: pan-y; max-height: calc(100% - 110px); padding: 4px 4px 10px; }
 @media (max-height: 700px) and (orientation: portrait) { .caption { font-size: calc(20px * var(--fit, 1)); } .quiz { gap: 4px; } .options { gap: 7px; } .option { font-size: calc(18px * var(--fit, 1)); } .option .pic { flex-basis: calc(50px * var(--fit, 1)); } }
 
+@media (max-width: 380px) { .place .zy { font-size: 17px; } }
 @media (orientation: landscape) {
   .townbtn { left: calc(104px + env(safe-area-inset-left)); top: calc(8px + env(safe-area-inset-top)); }
-  .streets { grid-template-columns: repeat(5, 1fr); width: min(94%, 980px); } .place > svg { width: min(16vw, 26vh, 170px); }
+  .streets { grid-template-columns: repeat(6, 1fr); width: min(96%, 1080px); } .place > svg { width: min(13vw, 26vh, 170px); }
   .quiz { left: calc(var(--stage-right) + 8px); top: 54px; right: env(safe-area-inset-right); padding: 0 8px 0 4px; justify-content: center; }
   .caption { font-size: calc(clamp(17px, 2.4vw, 28px) * var(--fit, 1)); } .horn { width: 30px; height: 30px; }
   .option { min-height: 60px; font-size: calc(clamp(16px, 2vw, 24px) * var(--fit, 1)); } .option .pic { flex-basis: calc(clamp(56px, 8vw, 100px) * var(--fit, 1)); }

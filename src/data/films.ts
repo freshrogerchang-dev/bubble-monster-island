@@ -3,13 +3,13 @@ import type { SetId } from '../art/places';
 /**
  * 小鎮短片的劇本。每句指令用分號隔開，前面加 & 代表不等它做完。
  *   walk 誰 x [毫秒]｜to 誰 x y [毫秒]｜mood 誰 表情｜look 誰 誰或x｜hop 誰 [次]｜tilt 誰 角度｜shake 誰
- *   put 圖 x y 大小 [名字]（y 寫 f＝放地上）｜del 名字｜hold 名字 誰｜drop 名字｜swap 名字 圖
+ *   merge 誰 誰 變成誰（合體）｜put 圖 x y 大小 [名字]（y 寫 f＝放地上）｜del 名字｜hold 名字 誰｜drop 名字｜swap 名字 圖
  *   say 誰 台詞｜think 誰 圖｜emit 圖 誰 [個]｜hearts 誰｜zoom 誰 [倍]｜wide｜sfx 聲音｜wait 毫秒｜rain｜snow
  * 危險的做法不演出「做成功」：大人會先把孩子攔下來。
  */
 export interface Film {
   readonly set: SetId;
-  /** 名字 x [表情]；名字 x [表情] */
+  /** 名字 x [表情] [left]；left 是球球龍的身體往左排 */
   readonly cast: string;
   readonly open: string;
   /** 選項圖卡：一到三個「角色:表情」或圖示 */
@@ -19,6 +19,158 @@ export interface Film {
 }
 
 export const FILMS: Readonly<Record<string, Film>> = {
+  // ── 一起玩（球球龍）──
+  'play.ask_join': {
+    set: 'garden', cast: 'bobo 40; ball2 164 happy left; ball3 234 happy',
+    open: 'put ball 199 236 30 b; to b 199 150 380; hop ball3; to b 199 236 380; hop ball2; look bobo b; think bobo ball',
+    pics: { ask: 'bobo:happy talk', grab: 'hand ball', shout: 'bobo:angry shout' },
+    then: {
+      ask: 'say bobo 我可以一起玩嗎？; look ball2 bobo; hop ball2; say ball2 好啊，一起玩！; to b 78 236 600; mood bobo happy; hop bobo; to b 199 236 600; hop ball3 2; hearts bobo',
+      grab: 'walk bobo 176 400; hold b bobo; walk bobo 44 500; mood ball2 sad; mood ball3 angry; look ball3 bobo; mood bobo surprised',
+      shout: 'mood bobo angry; emit bang bobo 5; sfx startle; mood ball2 scared; mood ball3 surprised; look ball2 bobo; wait 300',
+    },
+  },
+  'play.said_no': {
+    set: 'garden', cast: 'bobo 50; ball4 178; ball1 332',
+    open: 'walk bobo 104; look ball4 bobo; mood ball4 tired; say ball4 我現在不想玩。; mood bobo sad',
+    pics: { other: 'bobo:happy ball1:happy', alone: 'bobo:happy blocks', pull: 'hand ball4:sad' },
+    then: {
+      other: 'say bobo 好，沒關係。; mood ball4 calm; mood bobo calm; look bobo ball1; mood ball1 happy; walk ball1 42 1300; look bobo ball1; mood bobo happy; hop bobo; hop ball1 2; hearts ball1',
+      alone: 'say bobo 好，沒關係。; mood ball4 calm; walk bobo 40; put blocks 100 f 54 k; look bobo k; shake k; mood bobo happy; hop bobo 2; emit star k 4',
+      pull: 'walk bobo 136 300; shake ball4; walk ball4 200 300; mood ball4 angry; shake ball4; mood bobo surprised; look ball4 bobo; wait 300',
+    },
+  },
+  'play.no_sad': {
+    set: 'class', cast: 'bobo 70; teacher 316; ball3 150',
+    open: 'look ball3 330; walk ball3 480 1200; look bobo 330; mood bobo sad; think bobo ball3; wait 200',
+    pics: { tell: 'bobo:sad talk teacher', hug: 'bobo toybear', throw: 'bobo:angry toycar' },
+    then: {
+      tell: 'walk bobo 212; look teacher bobo; say bobo 我好難過。; mood teacher happy; walk teacher 285; hearts teacher; mood bobo calm; hop teacher',
+      hug: 'put toybear 130 f 54 k; walk bobo 96; hold k bobo; emit bubble bobo 4; wait 400; mood bobo calm; hearts bobo; mood teacher happy',
+      throw: 'mood bobo angry; put toycar 110 f 44 k; to k 210 150 350; sfx startle; emit bang k 3; to k 236 240 300; mood teacher surprised; mood bobo cry',
+    },
+  },
+  'play.i_say_no': {
+    set: 'garden', cast: 'bobo 110; ball1 320',
+    open: 'mood bobo tired; emit sweat bobo 2; put ball 340 f 30 b; hold b ball1; mood ball1 happy; walk ball1 200; say ball1 一起玩球吧！; look bobo ball1',
+    pics: { kind: 'bobo:tired talk', push: 'hand ball1:sad', silent: 'bobo:tired steps' },
+    then: {
+      kind: 'say bobo 我想休息，等一下再玩。; hop ball1; say ball1 好，我等你。; walk ball1 255; mood bobo calm; hearts ball1',
+      push: 'walk bobo 150 250; walk ball1 262 250; sfx startle; mood ball1 cry; drop b; to b 330 236 400; mood bobo surprised',
+      silent: 'look bobo 0; walk bobo -40; mood ball1 surprised; look ball1 0; wait 400; mood ball1 sad',
+    },
+  },
+  'play.full': {
+    set: 'garden', cast: 'bobo 40; ball2 158 happy left; ball3 240 happy',
+    open: 'put blocks 199 f 44 k; hop ball2; hop ball3; look bobo k; think bobo blocks',
+    pics: { wait: 'bobo clock talk', cheer: 'bobo:happy star', mess: 'bobo:angry blocks' },
+    then: {
+      wait: 'say bobo 下一次可以換我嗎？; look ball2 bobo; say ball2 好，下一個是你！; wait 400; walk ball2 -60 1100; walk bobo 150; hop ball3; mood bobo happy; hearts ball3',
+      cheer: 'mood bobo happy; hop bobo 2; say bobo 加油，加油！; emit star bobo 4; hop ball2 2; hop ball3 2; hearts ball2',
+      mess: 'walk bobo 176 400; to k 220 160 250; sfx startle; emit bang k 4; to k 250 240 250; walk bobo 60 400; mood ball2 angry; mood ball3 cry; mood bobo surprised',
+    },
+  },
+  'play.turn': {
+    set: 'class', cast: 'bobo 60; ball3 226 happy',
+    open: 'put toycar 176 f 44 c; to c 290 240 500; to c 176 240 500; look bobo c; think bobo toycar',
+    pics: { ask: 'bobo talk toycar', grab: 'hand toycar', hurry: 'bobo:angry clock' },
+    then: {
+      ask: 'walk bobo 108; say bobo 你玩完換我，好嗎？; look ball3 bobo; say ball3 好！; to c 290 240 500; to c 156 240 600; mood bobo happy; hop bobo 2; hearts ball3',
+      grab: 'walk bobo 140 250; hold c bobo; walk bobo 50 400; mood ball3 cry; look ball3 bobo; mood bobo surprised',
+      hurry: 'mood bobo angry; emit clock bobo 4; hop bobo 2; mood ball3 pain; look ball3 bobo; shake ball3; wait 300',
+    },
+  },
+  'play.idea': {
+    set: 'garden', cast: 'bobo 100; ball2 228',
+    open: 'look bobo ball2; look ball2 bobo; think bobo blocks; think ball2 ball',
+    pics: { both: 'ball blocks', hands: 'hand hand bobo:happy', mine: 'bobo:angry shout' },
+    then: {
+      both: 'mood bobo happy; put ball 146 236 30 b; to b 190 236 500; hop ball2; to b 146 236 500; hop bobo; del b; put blocks 166 f 54 k; shake k; mood ball2 happy; hearts k',
+      hands: 'put hand 144 180 36 h; shake h; put hand 190 180 36 g; shake g; sfx found; mood bobo happy; mood ball2 happy; del h; del g; put ball 166 236 30 b; hop ball2 2; hearts ball2',
+      mine: 'mood bobo angry; emit bang bobo 5; sfx startle; mood ball2 sad; look ball2 360; walk ball2 266; mood bobo surprised',
+    },
+  },
+  'play.lose': {
+    set: 'garden', cast: 'ball5 120 calm left; bobo 40',
+    open: 'put flag 322 f 100 f; look bobo f; look ball5 f; &walk bobo 92 1500; walk ball5 262 1200; sfx found; mood ball5 happy; hop ball5 2; emit star ball5 4; mood bobo sad',
+    pics: { congrats: 'bobo:happy talk ball5:happy', breathe: 'bobo:calm bubble', push: 'bobo:angry flag' },
+    then: {
+      congrats: 'mood bobo calm; say bobo 恭喜你！再比一次！; look ball5 bobo; say ball5 好啊！; mood bobo happy; hop bobo 2; hearts ball5',
+      breathe: 'look bobo 0; mood bobo calm; emit bubble bobo 5; wait 500; emit bubble bobo 5; mood bobo happy; look ball5 bobo; hop ball5; hearts bobo',
+      push: 'mood bobo angry; walk bobo 296 600; tilt f 80; sfx startle; mood ball5 scared; mood bobo surprised; wait 300',
+    },
+  },
+  'play.stop': {
+    set: 'garden', cast: 'bobo 50; ball1 150',
+    open: 'mood bobo happy; walk ball1 290 900; walk bobo 210 900; mood ball1 scared; look ball1 bobo; put stop 292 136 48 s; say ball1 停！我不喜歡。',
+    pics: { stop: 'stop bobo', more: 'bobo steps ball1:scared', laugh: 'laugh ball1:sad' },
+    then: {
+      stop: 'mood bobo calm; walk bobo 150; say bobo 你還好嗎？; del s; mood ball1 calm; hop ball1; mood ball1 happy; hearts ball1',
+      more: 'walk bobo 250 300; shake ball1; mood ball1 cry; sfx cry; look ball1 bobo; mood bobo surprised',
+      laugh: 'mood bobo happy; sfx laugh; hop bobo 2; mood ball1 cry; look ball1 360; shake ball1; mood bobo surprised',
+    },
+  },
+  'play.mean': {
+    set: 'class', cast: 'bobo 206; ball4 138 calm left; teacher 318',
+    open: 'look ball4 bobo; look teacher 360; say ball4 你跑好慢！; mood bobo sad; shake bobo',
+    pics: { say: 'bobo talk', adult: 'bobo teacher:happy', hit: 'hand bang' },
+    then: {
+      say: 'look bobo ball4; mood bobo calm; say bobo 我不喜歡你這樣說。; mood ball4 surprised; wait 300; mood ball4 sad; say ball4 對不起。; mood bobo calm; hop ball4; hearts ball4',
+      adult: 'walk bobo 252 700; look teacher bobo; say bobo 老師，請幫我。; mood teacher happy; hop teacher; look ball4 teacher; mood ball4 surprised; hearts teacher',
+      hit: 'walk bobo 180 250; put bang 160 170 50; sfx startle; mood ball4 cry; look teacher bobo; mood teacher surprised; mood bobo surprised',
+    },
+  },
+  'play.alone': {
+    set: 'garden', cast: 'ball1 44 sad left; bobo 140; ball2 214 happy; mimi 330 happy',
+    open: '&hop mimi 2; hop ball2 2; look ball1 ball2; look bobo ball1; think bobo ball1',
+    pics: { invite: 'bobo:happy talk ball1', sit: 'bobo ball1:happy', point: 'laugh ball1:sad' },
+    then: {
+      invite: 'walk bobo 106; say bobo 你要一起玩嗎？; mood ball1 happy; hop ball1 2; mood bobo happy; hop ball2; hop mimi; hearts ball1',
+      sit: 'walk bobo 98; look bobo ball1; mood bobo calm; wait 500; mood ball1 calm; look ball1 bobo; mood ball1 happy; hearts ball1',
+      point: 'mood bobo happy; sfx laugh; hop bobo 2; mood ball1 cry; look ball1 0; shake ball1; mood ball2 surprised; look ball2 bobo; mood bobo surprised',
+    },
+  },
+  'play.merge': {
+    set: 'garden', cast: 'bobo 36; ball2 152 happy left; ball3 238',
+    open: 'hop ball2 2; look ball2 ball3; think ball2 ball5; look bobo ball2',
+    pics: { ask: 'ball2:happy talk ball3', bump: 'ball2 bang', hold: 'ball2 hand ball3:scared' },
+    then: {
+      ask: 'say ball2 可以和你合體嗎？; look ball3 ball2; mood ball3 happy; say ball3 好啊！; merge ball2 ball3 ball5; emit star ball5 5; say ball5 我是五號！; hop bobo 2; hearts ball5',
+      bump: 'walk ball2 200 250; put bang 218 170 50; sfx startle; walk ball3 262 250; mood ball3 cry; mood ball2 surprised; look bobo ball3',
+      hold: 'look ball3 360; walk ball2 200 500; mood ball3 scared; shake ball3; walk ball3 262 300; look ball3 ball2; mood ball2 surprised',
+    },
+  },
+  // ── 從 3D 公園搬來的小安 ──
+  'park.hello': {
+    set: 'park', cast: 'anan 270; bobo 60',
+    open: 'put bench 270 f 136 h; to anan 270 236 10; look bobo anan; walk bobo 150 1100; look anan bobo; say anan 你好。',
+    pics: { say: 'bobo:happy talk', nod: 'bobo:happy anan:happy', later: 'bobo hand' },
+    then: {
+      say: 'mood bobo happy; say bobo 你好！; mood anan happy; say anan 你好。我在這裡休息。; hearts anan',
+      nod: 'tilt bobo 12; tilt bobo 0; tilt bobo 12; tilt bobo 0; mood bobo happy; mood anan happy; say anan 你好。我在這裡休息。; hearts anan',
+      later: 'put hand 186 190 36 k; shake k; mood anan calm; say anan 好，我會在這裡。; del k; walk bobo 60; look anan bobo; mood anan happy',
+    },
+  },
+  'park.resting': {
+    set: 'park', cast: 'anan 270 sleep; bobo 60',
+    open: 'put bench 270 f 136 h; to anan 270 236 10; emit zzz anan 3; walk bobo 150 1100; look bobo anan; think bobo talk',
+    pics: { wait: 'bobo clock anan:sleep', soft: 'quiet talk', shake: 'hand anan:scared' },
+    then: {
+      wait: 'walk bobo 100; put book 136 210 36 k; hold k bobo; emit zzz anan 2; wait 500; mood anan happy; look anan bobo; say anan 你來了！; mood bobo happy; hearts anan',
+      soft: 'emit note bobo 1; say bobo 現在可以說話嗎？; mood anan calm; look anan bobo; say anan 可以，謝謝你問我。; mood anan happy; hearts anan',
+      shake: 'walk bobo 222 300; shake anan; sfx startle; mood anan scared; look anan bobo; mood bobo surprised; mood anan sad',
+    },
+  },
+  'store.errand': {
+    set: 'store', cast: 'mama 45; bobo 126; clerk 326',
+    open: 'mood clerk happy; look bobo mama; say mama 請幫我拿三根紅蘿蔔。; put basin 200 f 60 h; put carrot 186 212 32 a; put carrot 202 206 32 b; put carrot 218 212 32 c; look bobo b',
+    pics: { three: 'carrot carrot carrot', candy: 'candy candy', hug_all: 'bobo basin carrot' },
+    then: {
+      three: 'walk bobo 150; to a 128 134 400; sfx pop; to b 160 128 400; sfx pop; to c 192 134 400; sfx found; mood bobo happy; mood mama happy; hop mama; hearts mama',
+      candy: 'look bobo clerk; walk bobo 160; put candy 190 170 36 k; hold k bobo; emit candy bobo 4; walk bobo 112; mood mama surprised; look mama k; mood bobo surprised',
+      hug_all: 'walk bobo 165; to h 165 200 300; shake h; to h 200 240 300; emit carrot h 6; sfx startle; mood clerk surprised; mood mama surprised; mood bobo surprised',
+    },
+  },
   // ── 家裡 ──
   'home.stranger_knock': {
     set: 'living', cast: 'bobo 150; papa 50',

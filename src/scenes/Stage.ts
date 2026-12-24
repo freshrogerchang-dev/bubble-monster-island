@@ -51,8 +51,8 @@ export class Stage {
     for (const o of [this.root, g]) { o.setAlpha(0); scene.tweens.add({ targets: o, alpha: 1, duration: 260 }); }
   }
 
-  critter(species: Species, x: number, mood: Mood = 'calm', scale = 0.95, y = FLOOR): Critter {
-    const c = new Critter(this.scene, x, y, species, scale);
+  critter(species: Species, x: number, mood: Mood = 'calm', scale = 0.95, y = FLOOR, left = false): Critter {
+    const c = new Critter(this.scene, x, y, species, scale, left);
     this.root.add(c);
     return c.setMood(mood);
   }

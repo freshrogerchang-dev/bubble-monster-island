@@ -16,7 +16,7 @@ import { zy } from '../src/ui/zy';
 const people = new Set<string>([...SPECIES, ...TOWNSFOLK]);
 const art = new Set<string>([...Object.keys(PROPS), ...Object.keys(ICONS), ...Object.keys(SCENERY)]);
 const moods = new Set<string>(MOODS);
-const VERBS = new Set('walk to mood look hop tilt shake put del hold drop swap say think emit hearts zoom wide sfx wait rain snow add size quake'.split(' '));
+const VERBS = new Set('walk to mood look hop tilt shake put del hold drop swap say think emit hearts zoom wide sfx wait rain snow add size quake merge'.split(' '));
 
 /** 不用畫面，照順序走一遍劇本，看有沒有叫到不在場的角色或道具 */
 function rehearse(src: string, cast: Set<string>, props: Set<string>): string[] {
@@ -39,19 +39,21 @@ function rehearse(src: string, cast: Set<string>, props: Set<string>): string[] 
     if (verb === 'swap' && !art.has(b ?? '')) bad.push(`沒有圖 ${b}`);
     if (verb === 'put') { if (!art.has(a ?? '')) bad.push(`沒有圖 ${a}`); number(b); if (c !== 'f') number(c); number(d); props.add(e ?? a ?? ''); }
     if (verb === 'add') { if (!people.has(a ?? '')) bad.push(`沒有角色 ${a}`); cast.add(a ?? ''); }
+    if (verb === 'merge') { need(a, 'actor'); need(b, 'actor'); if (!people.has(c ?? '')) bad.push(`沒有角色 ${c}`); cast.delete(a ?? ''); cast.delete(b ?? ''); cast.add(c ?? ''); }
     if (verb === 'del') props.delete(a ?? '');
   }
   return bad;
 }
 
 describe('小鎮情境題', () => {
-  it('53 題，每題剛好一個合適做法，每個選項都有圖卡和短片', () => {
-    expect(SCENARIOS).toHaveLength(53);
+  it('68 題，每題至少一個合適做法，每個選項都有圖卡和短片', () => {
+    expect(SCENARIOS).toHaveLength(68);
     expect(Object.keys(_F).sort()).toEqual(SCENARIOS.map((s) => s.id).sort());
     for (const s of SCENARIOS) {
       const f = filmOf(s);
       const ids = s.choices.map((c) => c.id).sort();
-      expect(s.choices.filter((c) => c.ok), s.id).toHaveLength(1);
+      expect(s.choices, s.id).toHaveLength(3);
+      expect(s.choices.filter((c) => c.ok).length, s.id).toBeGreaterThan(0);
       expect(Object.keys(f.pics).sort(), s.id).toEqual(ids);
       expect(Object.keys(f.then).sort(), s.id).toEqual(ids);
       expect(_P.some((p) => p.id === s.place), s.id).toBe(true);
@@ -81,7 +83,7 @@ describe('小鎮情境題', () => {
     expect(seasonOf(1)).toBe('winter');
     expect(seasonOf(7)).toBe('summer');
     expect(openAt('park', 'winter').some((s) => s.season === 'summer')).toBe(false);
-    expect(openAt('park', 'winter', true)).toHaveLength(9);
+    expect(openAt('park', 'winter', true)).toHaveLength(11);
     for (const p of _P) for (const q of ['spring', 'summer', 'autumn', 'winter'] as const) expect(openAt(p.id, q).length, p.id).toBeGreaterThan(1);
   });
   it('先玩沒看過的，而且不連續重複', () => {

@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { ART_SCALE } from '../art/textures';
-import { CRITTER_H, CRITTER_W, EYES, hasPupils } from '../art/svg';
+import { countOf, CRITTER_H, CRITTER_W, DINO_FACE, dinoBox, EYES, hasPupils } from '../art/svg';
 import type { Mood, Species } from '../art/svg';
 
 const WARM = new Set<Species>(['mimi', 'auntie', 'clerk', 'duck', 'baby']);
@@ -15,16 +15,20 @@ export class Critter extends Phaser.GameObjects.Container {
   private idle: Phaser.Tweens.Tween | null = null;
   private gaze = { x: 0, y: 0 };
 
-  constructor(scene: Phaser.Scene, x: number, y: number, readonly species: Species, readonly unit: number) {
+  constructor(scene: Phaser.Scene, x: number, y: number, readonly species: Species, readonly unit: number, readonly left = false) {
     super(scene, x, y);
     const k = 1 / ART_SCALE;
     const shadow = scene.add.ellipse(0, 0, 78, 14, 0x3f5a3a, 0.18);
-    this.body_ = scene.add.image(0, 5, `body-${species}`).setOrigin(0.5, 1).setScale(k);
+    const balls = countOf(species);
+    const box = dinoBox(Math.max(1, balls), left);
+    this.body_ = scene.add.image(0, 5, `body-${species}${balls && left ? '-left' : ''}`).setOrigin(balls ? box.ox / box.w : 0.5, 1).setScale(k);
     this.face = scene.add.image(0, 5, 'face-calm').setOrigin(0.5, 1).setScale(k);
     this.pupils = EYES.map((e) =>
       scene.add.image(e.x - CRITTER_W / 2, e.y - CRITTER_H + 5, 'pupil').setScale(k * 0.95));
-    this.inner = scene.add.container(0, 0, [this.body_, this.face, ...this.pupils]);
+    const head = scene.add.container(0, balls ? DINO_FACE.y : 0, [this.face, ...this.pupils]).setScale(balls ? DINO_FACE.k : 1);
+    this.inner = scene.add.container(0, 0, [this.body_, head]);
     this.add([shadow, this.inner]);
+    if (balls > 1) this.addAt(scene.add.ellipse(left ? -93 : 93, 0, 78, 14, 0x3f5a3a, 0.18), 0);
     this.setScale(unit);
     scene.add.existing(this);
     this.setMood('calm');
