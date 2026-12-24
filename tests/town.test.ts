@@ -8,7 +8,7 @@ import { PROPS } from '../src/art/props';
 import { ICONS, MOODS, SCENERY, SPECIES, TOWNSFOLK } from '../src/art/svg';
 import { parseSave, freshSave, recordTown } from '../src/core/save';
 import { childTexts } from '../src/data/texts';
-import { askFor, feelFilm, filmOf, nextAt, openAt, parseFilm, scenarioById, SCENARIOS, seasonOf, whoFeels } from '../src/data/town';
+import { animalFilm, animalIn, askFor, feelFilm, filmOf, nextAt, openAt, parseFilm, scenarioById, SCENARIOS, seasonOf, whoFeels } from '../src/data/town';
 import { MEETINGS, meetingsFor } from '../src/park3d/shows';
 import voice from '../src/data/voice.json';
 import zhuyin from '../src/data/zhuyin.json';
@@ -28,8 +28,8 @@ function rehearse(src: string, cast: Set<string>, props: Set<string>): string[] 
   const number = (n: string | undefined): void => { if (n === undefined || Number.isNaN(Number(n))) bad.push(`不是數字：${n}`); };
   for (const { verb, args: [a, b, c, d, e] } of parseFilm(src)) {
     if (!VERBS.has(verb)) bad.push(`不認得 ${verb}`);
-    if (['walk', 'mood', 'look', 'hop', 'say', 'think', 'zoom', 'size'].includes(verb)) need(a, 'actor');
-    if (['to', 'tilt', 'shake', 'hearts', 'hold', 'drop', 'del', 'swap'].includes(verb)) need(a, 'thing');
+    if (['walk', 'mood', 'look', 'hop', 'say', 'think', 'size'].includes(verb)) need(a, 'actor');
+    if (['to', 'tilt', 'shake', 'hearts', 'hold', 'drop', 'del', 'swap', 'zoom'].includes(verb)) need(a, 'thing');
     if (verb === 'mood' && !moods.has(b ?? '')) bad.push(`沒有表情 ${b}`);
     if (verb === 'look' && !cast.has(b ?? '') && !props.has(b ?? '')) number(b);
     if (['walk', 'tilt', 'size'].includes(verb)) number(b);
@@ -47,8 +47,8 @@ function rehearse(src: string, cast: Set<string>, props: Set<string>): string[] 
 }
 
 describe('小鎮情境題', () => {
-  it('95 題，每題至少一個合適做法，每個選項都有圖卡和短片', () => {
-    expect(SCENARIOS).toHaveLength(95);
+  it('107 題，每題至少一個合適做法，每個選項都有圖卡和短片', () => {
+    expect(SCENARIOS).toHaveLength(107);
     expect(Object.keys(_F).sort()).toEqual(SCENARIOS.map((s) => s.id).sort());
     for (const s of SCENARIOS) {
       const f = filmOf(s);
@@ -162,6 +162,10 @@ describe('選擇和結果', () => {
         expect(rehearse(feelFilm(who, mood[who] ?? 'calm'), new Set([who]), new Set()), s.id).toEqual([]);
       }
     }
+    expect(animalIn('猴子吃了餅乾，好不舒服。再想一次。', (n) => n === 'monkey')).toBe('monkey');
+    expect(animalIn('猴子吃了餅乾，好不舒服。再想一次。', () => false)).toBeUndefined();
+    expect(rehearse(animalFilm('panda'), new Set(), new Set(['panda']))).toEqual([]);
+    expect(whoFeels('手和衣服都臭臭的，好不舒服。再想一次。', { bobo: 'pain', mama: 'surprised' })).toBe('bobo');
     expect(whoFeels('奶奶有點難過，我們再試一次。', { bobo: 'cry', grandma: 'sad', mama: 'cry' })).toBe('grandma');
     expect(whoFeels('全身濕答答了，再選一次。', { bobo: 'pain', mama: 'surprised' })).toBe('bobo');
   });

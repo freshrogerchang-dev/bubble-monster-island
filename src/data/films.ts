@@ -984,4 +984,125 @@ export const FILMS: Readonly<Record<string, Film>> = {
       throw: 'mood bobo angry; to k 140 130 250; to k 150 262 300; sfx startle; emit bang k 3; mood grandma surprised; look grandma k; mood grandma cry; mood bobo surprised',
     },
   },
+  // ── 動物園（有恐龍館）──
+  'zoo.feed': {
+    set: 'zoo', cast: 'bobo 118; mama 44 happy',
+    open: 'put monkey 262 148 86 monkey; put cookie 150 180 32 c; hold c bobo; look bobo monkey; shake monkey; look mama monkey',
+    pics: { away: 'cookie backpack', self: 'bobo:happy cookie', throw: 'hand cookie monkey' },
+    then: {
+      away: 'put backpack 76 f 44 g; to c 78 226 500; del c; shake g; look bobo monkey; mood bobo happy; put hand 156 176 32 h; shake h; shake monkey; hearts mama',
+      self: 'walk bobo 84; look bobo mama; mood bobo happy; emit star bobo 2; del c; hop bobo 2; hearts mama',
+      throw: 'drop c; to c 226 90 300; to c 262 166 250; del c; sfx pop; wait 350; swap monkey monkeysad; sfx grumble; shake monkey; mood bobo surprised; look mama monkey; mood mama surprised',
+    },
+  },
+  'zoo.glass': {
+    set: 'zoohouse', cast: 'bobo 96; mimi 38',
+    open: 'put panda 246 150 98 panda; put zzz 298 96 32 z; sfx snore; shake z; look mimi panda; look bobo panda',
+    pics: { knock: 'hand bang', soft: 'quiet panda', later: 'clock panda' },
+    then: {
+      knock: 'walk bobo 164 450; put hand 200 168 36 h; sfx knock; shake h; emit bang panda 4; del z; swap panda pandascared; sfx startle; shake panda; mood mimi surprised; mood bobo surprised',
+      soft: 'put quiet 132 128 30 q; look bobo mimi; say bobo 牠睡得好香。; del q; mood bobo happy; mood mimi happy; look mimi panda; shake z; hearts mimi',
+      later: 'look bobo mimi; say bobo 我們等一下再來。; put clock 150 70 46 k; tilt k 180; tilt k 360; del k; del z; swap panda pandahappy; sfx found; shake panda; mood bobo happy; hop mimi; hearts bobo',
+    },
+  },
+  'zoo.cant_see': {
+    set: 'zoo', cast: 'bobo 118; papa 44; auntie 222',
+    open: 'put elephant 262 140 104 elephant; look auntie elephant; look bobo elephant; hop bobo; hop bobo; mood bobo sad; think bobo eye',
+    pics: { ask: 'bobo:happy talk', push: 'hand auntie:sad', papa: 'papa:happy bobo:happy' },
+    then: {
+      ask: 'look bobo auntie; say bobo 請借我看一下。; look auntie bobo; mood auntie happy; say auntie 好啊，你來前面。; walk auntie 322 600; walk bobo 190 600; look bobo elephant; mood bobo happy; shake elephant; hop bobo; hearts bobo',
+      push: 'mood bobo angry; walk bobo 176 300; put hand 196 196 32 h; shake auntie; tilt auntie 18; sfx startle; walk auntie 270 300; tilt auntie 0; mood auntie angry; look auntie bobo; mood papa surprised; mood bobo surprised',
+      papa: 'look bobo papa; say bobo 爸爸，請你抱我起來看。; mood papa happy; walk papa 92 400; to bobo 112 168 500; look bobo elephant; mood bobo happy; shake elephant; hearts bobo',
+    },
+  },
+  'zoo.fence': {
+    set: 'zoo', cast: 'bobo 118; papa 44',
+    open: 'put elephant 280 152 56 elephant; look bobo elephant; hop bobo; think bobo elephant',
+    pics: { scope: 'binoculars elephant', stay: 'bobo:happy fence', climb: 'fence bang' },
+    then: {
+      scope: 'put binoculars 66 176 38 v; to v 148 196 500; hold v bobo; look bobo elephant; zoom elephant 1.9; shake elephant; wait 500; wide; mood bobo happy; hop bobo; hearts papa',
+      stay: 'walk bobo 190; look bobo elephant; mood bobo happy; put hand 226 180 32 h; shake h; to elephant 262 148 700; shake elephant; hop bobo; hearts bobo',
+      climb: 'walk bobo 214 400; to bobo 214 212 350; mood papa scared; shake bobo; sfx startle; walk papa 176 350; to bobo 126 254 450; look papa bobo; emit sweat papa 3; mood bobo surprised; mood papa scared',
+    },
+  },
+  'zoo.train': {
+    set: 'zoo', cast: 'mama 38; mimi 104 happy; bobo 158 happy',
+    open: 'sfx found; put minitrain 420 f 104 t; to t 330 210 800; sfx found; look bobo t; mood bobo surprised; look mama t',
+    pics: { run: 'bobo minitrain bang', stop: 'stop bobo', tell: 'bobo:happy talk mimi' },
+    then: {
+      run: 'walk bobo 236 350; mood mama scared; walk mama 176 350; look mama bobo; walk bobo 130 400; sfx startle; shake t; mood mimi scared; mood bobo surprised; emit sweat mama 3',
+      stop: 'put stop 158 128 34 s; wait 350; del s; walk mimi 80 300; walk bobo 118 300; to t 210 226 700; to t -80 230 1300; mood bobo happy; look bobo 20; hop mimi; hearts bobo',
+      tell: 'look bobo mimi; say bobo 小火車來了，停一下！; look mimi bobo; walk mimi 80 300; walk bobo 118 300; mood mimi happy; to t 210 226 700; to t -80 230 1300; mood bobo happy; hop mimi 2; hearts mimi',
+    },
+  },
+  'zoo.tired': {
+    set: 'zoo', cast: 'mama 130; bobo 50',
+    open: '&walk mama 250 1500; walk bobo 140 1500; mood bobo tired; sfx droop; emit sweat bobo 3; shake bobo',
+    pics: { say: 'bobo:tired talk rest', lie: 'bobo:cry', sit: 'bench water' },
+    then: {
+      say: 'say bobo 我累了，想休息。; look mama bobo; mood mama happy; walk mama 214 400; say mama 好，我們坐一下。; put bench 118 f 136 b; walk bobo 118 300; mood bobo calm; hop bobo; hearts mama',
+      lie: 'tilt bobo 78; mood bobo cry; sfx cry; look mama bobo; mood mama surprised; walk mama 214 500; emit sweat mama 3; mood mama sad',
+      sit: 'put bench 96 f 136 b; walk bobo 96 500; put water 160 190 36 w; hold w bobo; wait 400; mood bobo happy; look mama bobo; mood mama happy; hop bobo 2; hearts bobo',
+    },
+  },
+  'zoo.dino_dark': {
+    set: 'dinohall', cast: 'papa 40; bobo 106',
+    open: 'put trex 268 142 124 trex; sfx grumble; shake trex; look bobo trex; mood bobo scared; sfx drum; shake trex',
+    pics: { hand: 'papa:happy bobo:calm', out: 'bobo:scared talk sun', run: 'bobo:scared bang' },
+    then: {
+      hand: 'look bobo papa; say bobo 爸爸，請你牽我的手。; look papa bobo; mood papa happy; say papa 我陪你。; &walk papa 90 900; walk bobo 150 900; look bobo trex; shake trex; mood bobo calm; wait 300; mood bobo happy; hearts papa',
+      out: 'look bobo papa; say bobo 我想先出去。; look papa bobo; mood papa happy; say papa 好，我們去外面。; &walk papa 24 700; walk bobo 70 700; mood bobo calm; hop bobo; hearts papa',
+      run: 'walk bobo 320 450; walk bobo 400 200; sfx grumble; look papa 330; mood papa scared; walk papa 160 500; look papa 40; look papa 330; emit sweat papa 3; mood papa sad',
+    },
+  },
+  'zoo.fossil': {
+    set: 'dinohall', cast: 'bobo 60; clerk 318 happy',
+    open: 'put fossil 196 158 130 fossil; put notouch 116 f 50 n; look clerk bobo; look bobo fossil; mood bobo surprised; hop bobo',
+    pics: { touch: 'hand fossil bang', look: 'eye fossil', ask: 'bobo:happy talk fossil' },
+    then: {
+      touch: 'walk bobo 128 400; put hand 154 176 36 h; shake h; shake fossil; put bone 206 176 36 b; to b 190 240 300; tilt fossil 8; sfx startle; look clerk b; mood clerk surprised; walk clerk 268 400; mood bobo surprised; mood clerk sad',
+      look: 'put eye 92 128 32 e; look bobo 240; look bobo 150; look bobo fossil; del e; mood bobo happy; emit star bobo 3; mood clerk happy; hop clerk; hearts clerk',
+      ask: 'look bobo clerk; say bobo 這是什麼恐龍？; walk clerk 288 300; say clerk 這是暴龍，牠的牙齒好大！; look bobo fossil; mood bobo happy; hop bobo 2; hearts clerk',
+    },
+  },
+  'zoo.dino_talk': {
+    set: 'dinohall', cast: 'bobo 118 happy; mimi 208',
+    open: 'put trex 312 146 92 trex; look mimi bobo; look bobo mimi; say bobo 暴龍好大，牠還會大叫！; mood mimi tired; shake mimi; emit zzz mimi 2',
+    pics: { ask: 'bobo:happy talk mimi:happy', more: 'bobo:happy shout mimi:tired', stop: 'ear mimi:happy' },
+    then: {
+      ask: 'mood bobo calm; say bobo 你想聊什麼？; mood mimi happy; hop mimi; say mimi 我想說大象！; think bobo elephant; mood bobo happy; hop bobo; hearts mimi',
+      more: 'emit note bobo 3; say bobo 恐龍！恐龍！恐龍！; emit bang bobo 4; look mimi 340; mood mimi tired; sfx droop; walk mimi 296 900; mood mimi sad; mood bobo surprised; look bobo mimi',
+      stop: 'mood bobo calm; put ear 118 128 32 e; look bobo mimi; say mimi 我喜歡大象。; del e; mood mimi happy; think bobo elephant; mood bobo happy; hop mimi; hearts mimi',
+    },
+  },
+  'zoo.bird': {
+    set: 'zoo', cast: 'bobo 150 happy; mama 62 happy',
+    open: 'put hat 150 150 50 a; hold a bobo; put bird 330 44 44 d; to d 156 44 800; put poop 154 70 22 p; sfx pop; to p 152 166 300; mood bobo surprised; to d -40 24 700; look mama bobo',
+    pics: { tell: 'bobo talk mama:happy', tissue: 'hat tissue', wipe: 'hand poop' },
+    then: {
+      tell: 'look bobo mama; say bobo 媽媽，幫我擦。; walk mama 96 400; put tissue 118 180 34 t; to t 150 168 300; shake t; del p; del t; mood mama happy; mood bobo happy; hop bobo 2; hearts mama',
+      tissue: 'drop a; &to p 212 200 500; to a 212 212 500; put tissue 244 190 34 t; to t 214 204 300; shake t; del p; del t; emit star a 3; hold a bobo; mood bobo happy; hop bobo; hearts bobo',
+      wipe: 'put hand 190 190 34 h; to h 156 168 300; del p; to h 152 226 400; put poop 150 226 24 q; emit stink bobo 4; sfx droop; look mama bobo; mood mama surprised; mood bobo pain',
+    },
+  },
+  'zoo.smell': {
+    set: 'zoo', cast: 'mama 40; bobo 106; auntie 206 happy',
+    open: 'put hippo 292 148 96 hippo; look auntie hippo; look bobo hippo; emit stink hippo 5; sfx droop; mood bobo surprised; shake bobo',
+    pics: { yell: 'bobo:angry shout auntie:sad', say: 'bobo talk mama:happy', nose: 'hand stink' },
+    then: {
+      yell: 'look bobo auntie; mood bobo angry; say bobo 好臭！好臭！; look auntie bobo; mood auntie surprised; mood mama surprised; think auntie stink; mood auntie sad; emit drop auntie 2; mood bobo surprised',
+      say: 'look bobo mama; walk bobo 88; say bobo 我想走開一點。; look mama bobo; mood mama happy; say mama 謝謝你告訴我。; &walk mama 20 600; walk bobo 66 600; mood bobo happy; hearts mama',
+      nose: 'put hand 146 206 32 h; to h 112 210 300; mood bobo calm; look bobo hippo; shake hippo; mood bobo happy; look auntie hippo; hop bobo; hearts bobo',
+    },
+  },
+  'zoo.photo': {
+    set: 'zoo', cast: 'bobo 32; kiki 128 happy; auntie 292 happy',
+    open: 'put camera 252 184 38 c; look auntie kiki; look kiki auntie; hop kiki; look bobo 340',
+    pics: { wait: 'bobo clock', run: 'bobo camera bang', around: 'bobo steps' },
+    then: {
+      wait: 'put clock 38 122 36 k; wait 400; sfx pop; emit spark c 3; hop kiki; del k; mood auntie happy; walk kiki 90 300; to bobo 196 254 900; mood bobo happy; look auntie bobo; hearts auntie',
+      run: 'walk bobo 200 450; sfx pop; emit spark c 3; put photo 176 104 84 x; wait 500; look auntie bobo; mood auntie sad; mood kiki sad; mood bobo surprised',
+      around: 'to bobo 60 222 300; to bobo 200 222 900; sfx pop; emit spark c 3; to bobo 200 254 300; mood bobo happy; hop kiki; look auntie bobo; hearts auntie',
+    },
+  },
 };

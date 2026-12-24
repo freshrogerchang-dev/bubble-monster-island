@@ -3,7 +3,7 @@ import { Critter } from '../actors/Critter';
 import { SPECIES, TOWNSFOLK } from '../art/svg';
 import type { Mood, Species } from '../art/svg';
 import type { SfxName } from '../audio/audio';
-import { feelFilm, parseFilm, whoFeels } from '../data/town';
+import { animalFilm, animalIn, feelFilm, parseFilm, whoFeels } from '../data/town';
 import type { Film } from '../data/films';
 import { SETS } from '../art/places';
 import type { TextureId } from '../art/textures';
@@ -15,7 +15,7 @@ type Thing = Critter | Img;
 export const isSpecies = (n: string): n is Species => ([...SPECIES, ...TOWNSFOLK] as string[]).includes(n);
 const KIDS: Partial<Record<Species, number>> = { bobo: 0.78, mimi: 0.78, kiki: 0.76, baby: 0.6, anan: 0.84, ball1: 0.52, ball2: 0.52, ball3: 0.52, ball4: 0.52, ball5: 0.52 };
 /** 放在角色後面的大東西 */
-const BEHIND = new Set(['puddle', 'leaves', 'bed', 'bench', 'chair', 'toilet', 'sink', 'fridge', 'bin', 'slide', 'tv', 'waitsign', 'redlight', 'greenlight', 'bus', 'tulip', 'grill', 'panel', 'ticket', 'sun', 'picturelist', 'bush', 'flag']);
+const BEHIND = new Set(['puddle', 'leaves', 'bed', 'bench', 'chair', 'toilet', 'sink', 'fridge', 'bin', 'slide', 'tv', 'waitsign', 'redlight', 'greenlight', 'bus', 'tulip', 'grill', 'panel', 'ticket', 'sun', 'picturelist', 'bush', 'flag', 'monkey', 'panda', 'elephant', 'hippo', 'trex', 'fossil', 'notouch']);
 
 /** 照著劇本演。關掉舞台後，未完成的指令永遠不會繼續。 */
 export class Director {
@@ -83,6 +83,8 @@ export class Director {
 
   /** 選了不合適的做法：旁白說話的時候，靠近看被影響的人 */
   async feel(retry: string): Promise<void> {
+    const pet = animalIn(retry, (n) => this.props.has(n));
+    if (pet) return this.run(animalFilm(pet));
     const here = [...this.cast].filter(([, c]) => c.x > 24 && c.x < 336);
     if (!here.length) return;
     const moods = Object.fromEntries(here.map(([n, c]) => [n, c.mood]));
@@ -213,7 +215,7 @@ export class Director {
         off();
         return;
       }
-      case 'zoom': { const t = this.actor(n); return s.zoom(t.x, t.y - 62 * t.scaleY, Number(p) || 1.5); }
+      case 'zoom': { const t = this.thing(n); return s.zoom(t.x, t instanceof Critter ? t.y - 62 * t.scaleY : t.y, Number(p) || 1.5); }
       case 'wide': return s.zoom(180, 150, 1);
       case 'rain': case 'snow': this.weather = verb; if (verb === 'rain') s.sfx('rain'); return s.wait(500);
       case 'quake': if (this.quiet) return; s.sfx('drum'); return s.quake();

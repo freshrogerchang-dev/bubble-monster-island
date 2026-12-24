@@ -16,6 +16,7 @@ export const SCENARIOS = data as readonly Scenario[];
 export interface Place { readonly id: string; readonly name: string; readonly roof: string; readonly wall: string; readonly sign: PropId }
 export const PLACES: readonly Place[] = [
   { id: 'newyear', name: '過年', roof: '#e4483c', wall: '#fff0d0', sign: 'lantern' },
+  { id: 'zoo', name: '動物園', roof: '#6cbf84', wall: '#f7efd2', sign: 'elephant' },
   { id: 'play', name: '一起玩', roof: '#f5b26b', wall: '#fff3d6', sign: 'dino' },
   { id: 'home', name: '家裡', roof: '#ee9384', wall: '#fbeacb', sign: 'bed' },
   { id: 'grandma', name: '奶奶家', roof: '#b9a3e3', wall: '#f6effb', sign: 'mooncake' },
@@ -61,7 +62,7 @@ export function parseFilm(src: string): Cue[] {
 }
 /** 選了不合適的做法以後，鏡頭要看誰：旁白提到的人，不然就是心情最不好的人 */
 const CALLED: readonly (readonly [string, readonly string[]])[] = [
-  ['奶奶', ['grandma']], ['爸爸', ['papa']], ['媽媽', ['mama']], ['阿姨', ['auntie']], ['店員', ['clerk']], ['服務生', ['clerk']], ['醫生', ['doctor']], ['老師', ['teacher']], ['小安', ['anan']], ['寶寶', ['baby']],
+  ['奶奶', ['grandma']], ['爸爸', ['papa']], ['媽媽', ['mama']], ['阿姨', ['auntie']], ['店員', ['clerk']], ['服務生', ['clerk']], ['工作人員', ['clerk']], ['醫生', ['doctor']], ['老師', ['teacher']], ['小安', ['anan']], ['寶寶', ['baby']],
   ['一號', ['ball1']], ['二號', ['ball2']], ['三號', ['ball3']], ['四號', ['ball4']], ['五號', ['ball5']], ['朋友', ['mimi', 'kiki', 'bobo']], ['同學', ['kiki', 'mimi']],
 ];
 const WORST = ['cry', 'pain', 'scared', 'sad', 'angry', 'tired', 'surprised', 'calm', 'happy', 'sleep'];
@@ -82,6 +83,10 @@ export function feelFilm(who: string, mood: string): string {
   };
   return `zoom ${who} 1.45; ${act[mood] ?? `mood ${who} surprised; hop ${who}; emit sweat ${who} 2`}; wait 500; wide`;
 }
+/** 旁白說到動物，就看那隻動物（牠是道具，不是角色） */
+const ANIMALS: readonly (readonly [string, string])[] = [['猴子', 'monkey'], ['貓熊', 'panda']];
+export const animalIn = (retry: string, has: (name: string) => boolean): string | undefined => ANIMALS.find(([w, id]) => retry.startsWith(w) && has(id))?.[1];
+export const animalFilm = (id: string): string => `zoom ${id} 1.45; sfx cry; emit drop ${id} 3; shake ${id}; shake ${id}; wait 400; wide`;
 /** 特寫會用到、但短片裡不一定有的圖 */
 export const FEEL_ART = ['sweat', 'bang'] as const;
 
