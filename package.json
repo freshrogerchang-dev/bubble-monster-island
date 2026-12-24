@@ -1,9 +1,9 @@
 {
   "name": "bubble-monster-island",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "泡泡怪獸島：給還不識字孩子的環境覺察與情緒表達小遊戲",
+  "description": "泡泡怪獸島：環境覺察、情緒表達與生活情境小遊戲",
   "engines": {
     "node": ">=22.12.0"
   },

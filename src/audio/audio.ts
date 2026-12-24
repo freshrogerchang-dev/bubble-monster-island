@@ -1,6 +1,7 @@
 import { LINES } from '../data/lines';
 import type { LineId } from '../data/lines';
 import type { Settings } from '../core/save';
+import voiceTable from '../data/voice.json';
 
 /**
  * 聲音：真實錄音（src/assets/sfx/<名稱>.mp3）優先，沒有就用合成音。
@@ -8,8 +9,13 @@ import type { Settings } from '../core/save';
  */
 const sfxUrls = import.meta.glob<string>('../assets/sfx/*.mp3', { eager: true, query: '?url', import: 'default' });
 const voiceUrls = import.meta.glob<string>('../assets/voice/*.mp3', { eager: true, query: '?url', import: 'default' });
+/** 台灣口音的錄音：用整句文字對照檔案，見 tools/voice.mjs */
+const twUrls = import.meta.glob<string>('../assets/voice-tw/*.m4a', { eager: true, query: '?url', import: 'default' });
 const byName = (urls: Record<string, string>): Map<string, string> =>
-  new Map(Object.entries(urls).map(([p, u]) => [(p.split('/').pop() ?? '').replace('.mp3', ''), u]));
+  new Map(Object.entries(urls).map(([p, u]) => [(p.split('/').pop() ?? '').replace(/\.\w+$/, ''), u]));
+const TW_FILES = byName(twUrls);
+const TW = voiceTable as unknown as Readonly<Record<string, readonly [string, number]>>;
+export type Speaker = 'narrator' | 'kid' | 'grown';
 const SFX_FILES = byName(sfxUrls);
 const VOICE_FILES = byName(voiceUrls);
 
@@ -24,7 +30,9 @@ export class IslandAudio {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private readonly buffers = new Map<string, AudioBuffer>();
-  private voiceEl: HTMLAudioElement | null = null;
+  private voiceSrc: AudioBufferSourceNode | null = null;
+  private voiceTurn = 0;
+  private readonly voices = new Map<string, Promise<AudioBuffer | null>>();
   private zhVoice: SpeechSynthesisVoice | null = null;
   private bgmTimer: number | null = null;
   private beat = 0;
@@ -174,36 +182,83 @@ export class IslandAudio {
   }
 
   line(id: LineId): void {
-    if (!this.settings().voice) return;
     const file = VOICE_FILES.get(id);
-    if (!file) return this.say(LINES[id]);
-    this.hush();
-    this.voiceEl = new Audio(file);
-    this.voiceEl.volume = this.settings().volume;
-    void this.voiceEl.play().catch(() => this.say(LINES[id]));
+    if (file) this.playVoice(file, LINES[id], 'narrator');
+    else this.speak(LINES[id]);
   }
 
   digit(n: number): void {
-    this.say(DIGITS[n] ?? String(n));
+    this.speak(DIGITS[n] ?? String(n));
   }
 
-  /** 新的一句直接取代舊的，孩子永遠不用等。 */
-  say(text: string): void {
+  say(text: string): void { this.speak(text); }
+
+  /** 先載好等一下要說的話，說的時候才不會慢半拍 */
+  prepare(texts: readonly string[]): void {
+    for (const t of texts) {
+      const url = TW_FILES.get(TW[t]?.[0] ?? '');
+      if (url) void this.voice(url);
+    }
+  }
+
+  /**
+   * 說一句話，回傳大約需要幾毫秒。有台灣口音的錄音就播錄音，沒有才用裝置語音。
+   * 新的一句直接取代舊的，孩子永遠不用等。
+   */
+  speak(text: string, who: Speaker = 'narrator'): number {
+    if (!text) return 0;
+    const [id, ms] = TW[text] ?? ['', 0];
+    const url = TW_FILES.get(id);
     const s = this.settings();
-    if (!text || !s.voice || s.volume <= 0 || !('speechSynthesis' in window)) return;
+    if (s.voice && s.volume > 0) {
+      if (url) this.playVoice(url, text, who);
+      else this.device(text, who);
+    }
+    return url ? ms + 150 : 350 + [...text].length * 235;
+  }
+
+  private voice(url: string): Promise<AudioBuffer | null> {
+    let job = this.voices.get(url);
+    if (!job) {
+      job = fetch(url).then((r) => r.arrayBuffer()).then((b) => this.ctx?.decodeAudioData(b) ?? null).catch(() => null);
+      this.voices.set(url, job);
+      // 只留最近的，省記憶體
+      if (this.voices.size > 24) this.voices.delete(this.voices.keys().next().value as string);
+    }
+    return job;
+  }
+
+  private playVoice(url: string, text: string, who: Speaker): void {
+    if (!this.settings().voice) return;
+    this.hush();
+    const turn = this.voiceTurn;
+    void this.voice(url).then((buf) => {
+      if (turn !== this.voiceTurn) return;
+      if (!buf || !this.ctx || !this.master) { this.device(text, who); return; }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(this.master);
+      src.start();
+      this.voiceSrc = src;
+    });
+  }
+
+  private device(text: string, who: Speaker): void {
+    if (!('speechSynthesis' in window)) return;
     this.hush();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = this.zhVoice?.lang ?? 'zh-TW';
     if (this.zhVoice) u.voice = this.zhVoice;
     u.rate = 0.88;
-    u.pitch = 1.1;
-    u.volume = s.volume;
+    u.pitch = who === 'kid' ? 1.45 : 1.1;
+    u.volume = this.settings().volume;
     speechSynthesis.speak(u);
   }
 
   hush(): void {
-    this.voiceEl?.pause();
-    this.voiceEl = null;
+    this.voiceTurn++;
+    try { this.voiceSrc?.stop(); } catch { /* 已經播完 */ }
+    this.voiceSrc = null;
     if ('speechSynthesis' in window) speechSynthesis.cancel();
   }
 

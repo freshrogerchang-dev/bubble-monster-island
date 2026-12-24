@@ -1,20 +1,23 @@
 /** 所有原創圖案。角色 = 身體 + 表情 + 可移動的瞳孔，這樣才能演出「看向那邊」。 */
 export const INK = '#6b4a3a';
-const S = `stroke="${INK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"`;
-const thin = `stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+export const S = `stroke="${INK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"`;
+export const thin = `stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
 /** 同一個標籤重複寫的屬性以最後一個為準；重複屬性會讓 SVG 圖片解碼失敗。 */
 const dedupe = (svg: string): string =>
   svg.replace(/<([a-zA-Z]+)((?:\s+[\w:-]+="[^"]*")+)\s*(\/?)>/g, (_all, tag: string, attrs: string, end: string) => {
     const map = new Map([...attrs.matchAll(/([\w:-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
     return `<${tag} ${[...map].map(([k, v]) => `${k}="${v}"`).join(' ')}${end}>`;
   });
-const wrap = (w: number, h: number, body: string): string =>
+export const wrap = (w: number, h: number, body: string): string =>
   dedupe(  `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`);
 
-export type Species = 'bobo' | 'mimi' | 'baby' | 'dog' | 'duck' | 'frog';
+export type Species = 'bobo' | 'mimi' | 'baby' | 'dog' | 'duck' | 'frog'
+  | 'mama' | 'papa' | 'grandma' | 'auntie' | 'doctor' | 'clerk' | 'teacher' | 'stranger' | 'kiki';
 export type Mood =
   | 'calm' | 'happy' | 'sad' | 'cry' | 'angry' | 'scared' | 'surprised' | 'tired' | 'sleep' | 'pain';
 export const SPECIES: readonly Species[] = ['bobo', 'mimi', 'baby', 'dog', 'duck', 'frog'];
+/** 小鎮裡的人，第一次進小鎮才載入 */
+export const TOWNSFOLK: readonly Species[] = ['mama', 'papa', 'grandma', 'auntie', 'doctor', 'clerk', 'teacher', 'stranger', 'kiki'];
 export const MOODS: readonly Mood[] = [
   'calm', 'happy', 'sad', 'cry', 'angry', 'scared', 'surprised', 'tired', 'sleep', 'pain',
 ];
@@ -28,6 +31,7 @@ const feet = (c: string): string =>
 const torso = (c: string, belly: string): string =>
   `<path d="M60 22C88 22 104 50 104 80C104 108 86 119 60 119C34 119 16 108 16 80C16 50 32 22 60 22Z" fill="${c}" ${S}/><ellipse cx="60" cy="97" rx="24" ry="16" fill="${belly}"/><path d="M34 42Q41 32 51 30" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="5" stroke-linecap="round"/>`;
 
+const apron = (c: string): string => `<path d="M40 88H80L84 116Q60 122 36 116Z" fill="${c}" ${thin}/>`;
 const BODY: Record<Species, string> = {
   bobo: `<path d="M44 26Q38 12 32 10M76 26Q82 12 88 10" fill="none" ${S}/><circle cx="31" cy="10" r="7" fill="#fff3b8" ${thin}/><circle cx="89" cy="10" r="7" fill="#fff3b8" ${thin}/>${feet('#7cc9b8')}${torso('#a5e0d2', '#dcf6ef')}`,
   mimi: `<path d="M26 44L24 12L50 27ZM94 44L96 12L70 27Z" fill="#f3aebf" ${S}/>${feet('#e88fa6')}${torso('#f7c1ce', '#fdeaef')}`,
@@ -35,12 +39,21 @@ const BODY: Record<Species, string> = {
   dog: `<path d="M98 100Q118 92 112 74" fill="none" ${S} stroke-width="8"/>${feet('#c99762')}${torso('#e6b988', '#fbecd8')}<path d="M32 34Q8 34 12 72Q28 76 36 50ZM88 34Q112 34 108 72Q92 76 84 50Z" fill="#b27e4f" ${S}/><ellipse cx="60" cy="74" rx="7" ry="5" fill="${INK}"/>`,
   duck: `<path d="M60 24Q54 8 64 8Q66 16 62 22" fill="#fff0a8" ${thin}/>${feet('#f0944d')}${torso('#fff0a8', '#fffbe2')}<path d="M18 82Q6 92 20 104M102 82Q114 92 100 104" fill="none" ${S}/><path d="M42 80Q60 70 78 80Q60 94 42 80Z" fill="#f5a65b" ${thin}/>`,
   frog: `<circle cx="42" cy="34" r="17" fill="#a9d98a" ${S}/><circle cx="78" cy="34" r="17" fill="#a9d98a" ${S}/>${feet('#86bf67')}${torso('#a9d98a', '#e6f6d8')}`,
+  kiki: `<path d="M34 34L30 8L52 24ZM86 34L90 8L68 24Z" fill="#a78bd6" ${S}/>${feet('#9a82c9')}${torso('#c8b5ee', '#efe8fb')}`,
+  mama: `<path d="M44 26Q38 12 32 10M76 26Q82 12 88 10" fill="none" ${S}/><circle cx="31" cy="10" r="7" fill="#fff3b8" ${thin}/><circle cx="89" cy="10" r="7" fill="#fff3b8" ${thin}/>${feet('#6bb3a3')}${torso('#92d6c6', '#dcf6ef')}<path d="M40 90H80L84 116Q60 122 36 116Z" fill="#f9b8c0" ${thin}/><g transform="translate(86 34)">${[0, 72, 144, 216, 288].map((a) => `<circle cx="0" cy="-8" r="6" transform="rotate(${a})" fill="#ff9fb2" ${thin}/>`).join('')}<circle r="5" fill="#ffe27a"/></g>`,
+  papa: `<path d="M44 26Q38 12 32 10M76 26Q82 12 88 10" fill="none" ${S}/><circle cx="31" cy="10" r="7" fill="#fff3b8" ${thin}/><circle cx="89" cy="10" r="7" fill="#fff3b8" ${thin}/>${feet('#5d9fb0')}${torso('#86c6d6', '#d9f0f5')}<path d="M54 94H66L62 102L68 116H52L58 102Z" fill="#4f86b8" ${thin}/><path d="M48 24Q54 10 62 20Q70 8 74 26" fill="#4d7f90" ${thin}/>`,
+  grandma: `<circle cx="60" cy="16" r="13" fill="#e6e4ea" ${S}/>${feet('#b89fd0')}${torso('#dcc8ee', '#f6effb')}<path d="M24 48Q30 20 60 20Q90 20 96 48Q78 34 60 34Q42 34 24 48Z" fill="#e6e4ea" ${S}/><circle cx="45" cy="62" r="17" fill="#fff" fill-opacity=".35" stroke="#a8743f" stroke-width="3.5"/><circle cx="75" cy="62" r="17" fill="#fff" fill-opacity=".35" stroke="#a8743f" stroke-width="3.5"/><path d="M34 98Q60 112 86 98L90 112Q60 124 30 112Z" fill="#c48bb8" ${thin}/>`,
+  auntie: `<path d="M20 74Q6 40 30 24Q60 0 90 24Q114 40 100 74Q104 88 92 90L28 90Q16 88 20 74Z" fill="#a9704a" ${S}/>${feet('#e79a7a')}${torso('#fbcfb0', '#fff0e4')}<path d="M26 46Q34 20 62 22Q88 22 94 46Q74 44 60 34Q46 46 26 46Z" fill="#a9704a" ${thin}/>`,
+  doctor: `${feet('#7fa9c9')}${torso('#c3def2', '#ffffff')}<path d="M22 84Q40 92 52 90L56 118Q28 118 20 100ZM98 84Q80 92 68 90L64 118Q92 118 100 100Z" fill="#fff" ${thin}/><path d="M44 88Q46 106 58 106M76 88Q76 98 70 102" fill="none" stroke="#5b90ba" stroke-width="3.5"/><circle cx="60" cy="106" r="5" fill="#e8cf62" ${thin}/><path d="M26 40Q60 24 94 40" fill="none" stroke="#5b6f80" stroke-width="5"/><circle cx="60" cy="31" r="9" fill="#e9f3fa" ${thin}/>`,
+  clerk: `${feet('#d58f56')}${torso('#f8d29c', '#fff1da')}${apron('#e8705f')}<path d="M26 40Q28 12 60 12Q92 12 94 40Z" fill="#e8705f" ${S}/><path d="M22 41Q60 30 104 44Q84 50 60 44Q40 42 22 41Z" fill="#c9503f" ${thin}/>`,
+  teacher: `${feet('#93ab4e')}${torso('#d3e08c', '#f6fadf')}<path d="M34 26L50 18L60 26L70 18L86 26L76 38L60 30L44 38Z" fill="#ee9384" ${thin}/><path d="M42 92L60 100L78 92V116Q60 122 42 116Z" fill="#fff" ${thin}/><path d="M60 100V118" ${thin}/>`,
+  stranger: `${feet('#8b8f9f')}${torso('#b9bdca', '#dfe1e8')}<path d="M32 34Q34 4 60 6Q86 4 88 34Z" fill="#6f7486" ${S}/><path d="M14 36Q60 22 106 36Q60 48 14 36Z" fill="#6f7486" ${S}/>`,
 };
 
 const whites = (r = 11): string => EYES.map((e) => `<circle cx="${e.x}" cy="${e.y}" r="${r}" fill="#fff" ${thin}/>`).join('');
 const cheeks = (c = '#f59a8b', o = 0.55): string =>
   `<ellipse cx="29" cy="79" rx="8" ry="5" fill="${c}" opacity="${o}"/><ellipse cx="91" cy="79" rx="8" ry="5" fill="${c}" opacity="${o}"/>`;
-const line = (d: string, w = 4): string => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+export const line = (d: string, w = 4): string => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const mouth = (d: string, fill = '#b4553f'): string => `<path d="${d}" fill="${fill}" ${thin}/>`;
 
 const FACE: Record<Mood, string> = {
@@ -167,3 +180,6 @@ export const scenerySvg = (id: SceneryId): string => {
   const [w, h, body] = SCENERY[id];
   return wrap(w, h, body);
 };
+/** 角色片段（不含外層 svg），給選項圖卡組合用 */
+export const critterPart = (s: Species, m: Mood): string =>
+  BODY[s] + FACE[m] + (hasPupils(m) ? EYES.map((e) => `<circle cx="${e.x}" cy="${e.y + 1}" r="5.5" fill="#3b2a24"/>`).join('') : '');

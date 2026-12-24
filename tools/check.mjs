@@ -1,6 +1,6 @@
 // 流程檢查：node tools/check.mjs <網址> [只跑哪幾項,逗號分隔]
 import { chromium } from 'playwright-core';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 const url = process.argv[2] ?? 'http://127.0.0.1:4190/';
 const only = process.argv[3]?.split(',');
 mkdirSync('.cache/shots', { recursive: true });
@@ -152,13 +152,80 @@ tests.parent = async () => { // 短按不會進家長區，長按才會
   if (!(await h.saved()).settings.disabledKinds.includes('sound')) throw new Error('設定沒存');
   await h.p.locator('.close').click(); return h;
 };
-tests.text = async () => { // 孩子端沒有必須閱讀的字；觸控目標夠大
+tests.text = async () => { // 孩子端的國字都有注音；觸控目標夠大
   const h = await open(P, '?speed=1');
   const bad = async (where) => {
-    const r = await h.p.evaluate(() => ({ text: document.getElementById('ui').innerText.trim(), small: [...document.querySelectorAll('#ui button:not(.gear)')].map((x) => [x.className, Math.round(x.offsetWidth)]).filter(([, w]) => w < 72) }));
-    if (r.text || r.small.length) throw new Error(`${where}: ${JSON.stringify(r)}`);
+    const r = await h.p.evaluate(() => {
+      const ui = document.getElementById('ui'), han = /\p{Script=Han}/u, bare = [];
+      const w = document.createTreeWalker(ui, NodeFilter.SHOW_TEXT);
+      for (let n; (n = w.nextNode()); ) if (han.test(n.data) && !n.parentElement.closest('.zy b')?.querySelector('i')?.textContent.trim()) bare.push(n.data);
+      return { bare, small: [...ui.querySelectorAll('button:not(.gear)')].map((x) => [x.className, Math.round(x.offsetWidth)]).filter(([, v]) => v < 72) };
+    });
+    if (r.bare.length || r.small.length) throw new Error(`${where}: ${JSON.stringify(r)}`);
   };
-  await bad('島'); await h.p.locator('.talk').dispatchEvent('click'); await bad('我要說'); return h;
+  await bad('島'); await h.p.locator('.talk').dispatchEvent('click'); await bad('我要說'); await h.p.locator('.board .round').last().dispatchEvent('click');
+  await h.p.locator('.board').waitFor({ state: 'detached' });
+  await h.p.locator('.townbtn').dispatchEvent('click'); await h.p.locator('.place').first().waitFor(); await bad('小鎮'); return h;
+};
+const ALL = JSON.parse(readFileSync('src/data/scenarios.json', 'utf8'));
+const size = (s) => s.q.length + s.choices.reduce((a, c) => a + c.text.length + 8 * Math.ceil(c.text.length / 11), 0);
+const LONG = [...ALL].sort((x, y) => size(y) - size(x)).slice(0, 2).map((s) => s.id);
+for (const [n, vp] of Object.entries({ s: { width: 360, height: 640 }, p: P, l: L, t: T, tp: { width: 768, height: 1024 } }))
+  tests[`fit-${n}`] = async () => { // 字最多的題目也不會切掉，且不蓋到動畫
+    let h;
+    for (const id of LONG) {
+      if (h) await h.ctx.close();
+      h = await open(vp, `?speed=10&town=${id}`); await h.p.locator('.option').first().waitFor(); await h.p.waitForTimeout(500);
+      await h.p.screenshot({ path: `.cache/shots/fit-${n}.png` });
+      const r = await h.p.evaluate(() => [...document.querySelectorAll('.option, .caption')].flatMap((x) => {
+        const a = x.getBoundingClientRect(), z = x.querySelector('.zy').getBoundingClientRect(), css = getComputedStyle(document.getElementById('ui')), wide = innerWidth > innerHeight;
+        const out = [];
+        if (a.bottom > innerHeight + 1 || a.right > innerWidth + 1) out.push(['超出螢幕', x.className, Math.round(a.bottom)]);
+        if (z.top < a.top - 1 || z.bottom > a.bottom + 1 || x.scrollWidth > x.clientWidth + 2) out.push(['字被切到', x.className]);
+        if (wide ? a.left < parseFloat(css.getPropertyValue('--stage-right')) : a.top < parseFloat(css.getPropertyValue('--stage-bottom'))) out.push(['蓋到動畫', x.className]);
+        return out;
+      }));
+      if (r.length) throw new Error(id + JSON.stringify(r));
+    }
+    return h;
+  };
+const ID = 'home.bedtime', OK = 'brush_sleep';
+tests['town-idle'] = async () => { // 完全不操作也會演完
+  const h = await open(P, `?speed=14&town=${ID}`);
+  await h.until(async () => (await h.saved()).town?.[ID] === 1, '不操作也完成', 40000); return h;
+};
+tests['town-stop'] = async () => {
+  const h = await open(P, `?speed=6&town=${ID}`); await h.p.locator('.option').first().waitFor();
+  await h.p.locator('.talk').dispatchEvent('click'); await h.p.locator('.feelings [aria-label="累了"]').dispatchEvent('click'); await h.p.locator('.needs [aria-label="停下來"]').dispatchEvent('click');
+  await h.p.locator('.board').waitFor({ state: 'detached' }); await h.p.waitForTimeout(900);
+  const s = await h.st(); if (s.stage || s.town || s.busy || (await h.p.locator('.quiz, .town').count())) throw new Error('沒有停 ' + JSON.stringify(s));
+  if ((await h.saved()).town?.[ID]) throw new Error('停下來不該算看完'); return h;
+};
+tests['town-rotate'] = async () => {
+  const h = await open(P, `?speed=6&town=${ID}`); await h.p.locator('.option').first().waitFor();
+  await h.p.setViewportSize(L); await h.p.waitForTimeout(700); await h.p.locator(`.option[data-id=${OK}]`).waitFor();
+  await h.p.locator(`.option[data-id=${OK}]`).dispatchEvent('click');
+  await h.until(async () => (await h.saved()).town?.[ID] === 1, '旋轉後完成'); return h;
+};
+for (const stage of ['出現', '數數'])
+  tests[`town-interrupt-${stage === '出現' ? 'cue' : 'count'}`] = async () => { // 島上有事時，小鎮也要一按就開；回來後那件事還在
+    const h = await open(P, '?speed=6&event=bark');
+    const s = await h.until((x) => x.event === 'bark' && x.target && x.level !== null, '事件');
+    if (stage === '數數') { await h.p.mouse.click(s.target.x, s.target.y); await h.until((x) => x.counting, '數量'); }
+    await h.p.locator('.townbtn').click(); await h.p.locator('.town').waitFor({ timeout: 1500 });
+    await h.p.locator('.town .round').first().dispatchEvent('click'); await h.p.locator('.town').waitFor({ state: 'detached' });
+    await play(h, 'bark'); return h;
+  };
+tests['town-tv'] = async () => {
+  const h = await open(P, '?speed=8', { town: { [ID]: 1 } }); await h.p.waitForTimeout(200);
+  const s = await h.st(); await h.p.mouse.click(s.tv.x, s.tv.y - 8); await h.p.locator('.tvpick .card').first().dispatchEvent('click');
+  await h.until((x) => x.stage, '播放'); await h.until((x) => !x.stage && !x.busy, '不點也會播完'); return h;
+};
+tests['town-nozhuyin'] = async () => { // 家長關閉文字後，只用圖也能玩
+  const h = await open(P, `?speed=6&town=${ID}`, { settings: { zhuyin: false } }); await h.p.locator('.option').first().waitFor();
+  if (await h.p.locator('.zy:visible').count()) throw new Error('關掉了還有字');
+  await h.p.waitForTimeout(400); await h.p.screenshot({ path: '.cache/shots/nozhuyin.png' });
+  await h.p.locator(`.option[data-id=${OK}]`).dispatchEvent('click'); await h.until(async () => (await h.saved()).town?.[ID] === 1, '完成'); return h;
 };
 
 const queue = Object.entries(tests).filter(([n]) => !only || only.includes(n));

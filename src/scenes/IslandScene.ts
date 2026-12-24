@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { Critter } from '../actors/Critter';
-import { ART_SCALE } from '../art/textures';
+import { ART_SCALE, buildFor, buildSet } from '../art/textures';
+import { cardPic } from '../art/pics';
 import type { IconId, SceneryId } from '../art/svg';
 import { iconSvg } from '../art/svg';
 import type { IslandAudio, SfxName } from '../audio/audio';
@@ -9,10 +10,12 @@ import type { CueLevel } from '../core/cueLadder';
 import { pickEvent } from '../core/eventDeck';
 import { give, merge, split } from '../core/numbers';
 import { randInt, shuffle } from '../core/random';
-import { recordEvent, writeSave } from '../core/save';
+import { recordEvent, recordTown, writeSave } from '../core/save';
 import type { SaveData } from '../core/save';
-import { EVENTS, eventById } from '../data/events';
-import type { ActionId, CountStep, EventId, IslandEvent } from '../data/events';
+import { ACTION_WORD, EVENTS, eventById } from '../data/events';
+import type { CountStep, EventId, IslandEvent } from '../data/events';
+import { filmOf, namesIn, nextAt, openAt, PLACES, scenarioById, SCENARIOS, seasonOf } from '../data/town';
+import type { Scenario } from '../data/town';
 import { sentence } from '../data/lines';
 import type { FeelingId, NeedId } from '../data/lines';
 import { feelingCard, needCard } from '../ui/Ui';
@@ -20,6 +23,7 @@ import type { MissionId, Said, Ui } from '../ui/Ui';
 import { paintIsland, paintStage } from './backdrop';
 import { CARTOONS } from './cartoons';
 import type { Cast } from './cartoons';
+import { Director } from './director';
 import { makeLayout } from './layout';
 import type { Layout, Point } from './layout';
 import { FLOOR, Stage, STAGE_H, STAGE_W } from './Stage';
@@ -73,6 +77,8 @@ export class IslandScene extends Phaser.Scene {
   private forced: EventId | null = null;
   private residents: Phaser.GameObjects.GameObject[] = [];
   private started = false;
+  private townNow: string | null = null;
+  private townLast = '';
 
   constructor() { super('island'); }
 
@@ -91,12 +97,17 @@ export class IslandScene extends Phaser.Scene {
     this.tweens.timeScale = this.sv.speed;
     this.input.dragDistanceThreshold = 10 * this.lay.u;
     this.sv.ui.clearAll();
+    document.body.classList.remove('staged');
     paintIsland(this, this.lay);
     paintStage(this);
     this.buildWorld();
     for (const v of (this.registry.get('jellies') as number[] | undefined) ?? [1]) this.addJelly(v, this.lay.shelf);
     this.bindDrag();
     this.refreshResidents();
+    const again = this.registry.get('town') as string | null | undefined;
+    this.registry.set('town', null);
+    this.townNow = null;
+    if (again) void this.openTown(again);
 
     let timer: number | undefined;
     const onResize = (size: Phaser.Structs.Size): void => {
@@ -105,6 +116,7 @@ export class IslandScene extends Phaser.Scene {
       // 旋轉螢幕：留下果凍和進行中的事件，重新排版。
       timer = window.setTimeout(() => {
         this.registry.set('jellies', this.jellies.map((j) => j.value));
+        this.registry.set('town', this.townNow);
         if (this.active) { this.forced = this.active.event.id; this.nextIn = 600; }
         this.scene.restart();
       }, 200);
@@ -645,14 +657,21 @@ export class IslandScene extends Phaser.Scene {
     this.idleMs = 3500;
   }
 
-  private openStage(): Stage {
+  private openStage(backdrop?: string): Stage {
+    document.body.classList.add('staged'); // 演動畫時收起小鎮按鈕
     this.busy = true;
     this.sv.audio.duck = 0.5;
     this.stage?.close();
-    this.stage = new Stage(this, this.lay, this.sv.audio);
+    this.stage = new Stage(this, this.lay, this.sv.audio, backdrop);
     return this.stage;
   }
+  private pace(k: number): void {
+    this.time.timeScale = this.sv.speed * k;
+    this.tweens.timeScale = this.sv.speed * k;
+  }
   private closeStage(): void {
+    document.body.classList.remove('staged');
+    this.pace(1);
     this.sv.ui.clearAll();
     this.stage?.close();
     this.stage = null;
@@ -670,7 +689,7 @@ export class IslandScene extends Phaser.Scene {
     audio.line('whatDo');
     for (;;) {
       const good = options.find((o) => o.ok);
-      const id = await ui.choose(options.map((o) => ({ id: o.id, svg: iconSvg(o.id), label: ACTION_WORD[o.id] })), good?.id ?? '', false);
+      const id = await ui.choose(options.map((o) => ({ id: o.id, svg: iconSvg(o.id), label: ACTION_WORD[o.id] })), good?.id ?? '');
       const picked = options.find((o) => o.id === id);
       if (!stage.alive) return new Promise(() => undefined);
       if (!picked || picked.ok) return id;
@@ -798,14 +817,146 @@ export class IslandScene extends Phaser.Scene {
     this.busy = false;
   }
 
+  // ───────────── 小鎮 ─────────────
+  /** 進小鎮：選地方 → 看短片 → 選做法 → 看結果。一天的事做完就回島上，天自然黑。 */
+  async openTown(first?: string): Promise<void> {
+    if (this.busy || this.stage || this.sv.ui.modal) return;
+    // 島上剛好有事也要一按就打開；那件事等回來再發生
+    if (this.active) { this.forced = this.active.event.id; this.clearActive(); }
+    const { ui, save, audio } = this.sv;
+    this.busy = true;
+    audio.play('pop');
+    let next = first ? scenarioById(first) : undefined;
+    for (;;) {
+      if (!next) {
+        const open = (place: string): readonly Scenario[] => openAt(place, seasonOf(new Date().getMonth() + 1), save.settings.allSeasons);
+        const place = await ui.town(PLACES.map((p) => {
+          const list = open(p.id);
+          return { id: p.id, total: list.length, done: list.filter((s) => save.town[s.id]).length };
+        }), (name) => audio.say(name));
+        if (!place) break;
+        next = nextAt(open(place), save.town, this.townLast);
+        if (!next) break;
+      }
+      const tries = await this.playScenario(next);
+      recordTown(save, next.id, tries);
+      writeSave(save);
+      this.townLast = next.id;
+      next = undefined;
+      this.doneToday++;
+      if (this.doneToday >= save.settings.eventsPerDay) break;
+    }
+    this.busy = false;
+    audio.duck = 1;
+    this.nextIn = this.doneToday >= save.settings.eventsPerDay ? 1500 : Math.max(this.nextIn, 7000);
+  }
+
+  /** 演一題，回傳換了幾次做法 */
+  private async playScenario(sc: Scenario): Promise<number> {
+    const { ui, audio } = this.sv;
+    const film = filmOf(sc);
+    this.townNow = sc.id;
+    audio.prepare([sc.q, sc.ok, sc.retry, ...sc.choices.map((c) => c.text)]);
+    const [backdrop] = await Promise.all([buildSet(this.game, film.set), buildFor(this.game, namesIn(film))]);
+    const good = sc.choices.find((c) => c.ok) ?? sc.choices[0];
+    let left = shuffle(sc.choices);
+    let tries = 0;
+    const tell = (stage: Stage, text: string): Promise<void> => {
+      ui.caption(text, () => audio.speak(text));
+      return stage.wait(audio.speak(text));
+    };
+    for (;;) {
+      const stage = this.openStage(backdrop);
+      ui.setStage(stage.rect);
+      const show = new Director(stage, film, ui);
+      await stage.wait(350);
+      // 第一次：旁白和開場短片一起進行。換做法時快轉回到選擇的地方，不讓孩子重等一次
+      let told: Promise<void>;
+      if (tries === 0) {
+        told = tell(stage, sc.q);
+        await show.run(film.open);
+      } else {
+        ui.caption(sc.q, () => audio.speak(sc.q));
+        show.quiet = true;
+        this.pace(6);
+        await show.run(film.open);
+        this.pace(1);
+        audio.line('tryAgain');
+        told = stage.wait(1500);
+      }
+      const picking = ui.quiz(left.map((c) => ({ id: c.id, svg: cardPic(film.pics[c.id] ?? 'talk'), label: c.text })), good?.id ?? '');
+      let picked = false;
+      void told.then(async () => {
+        for (const c of left) {
+          if (picked) return;
+          ui.reading(c.id);
+          await stage.wait(audio.speak(c.text) + 250);
+        }
+        if (!picked) ui.reading(null);
+      });
+      const id = await picking;
+      picked = true;
+      if (!stage.alive) return new Promise(() => undefined);
+      const choice = left.find((c) => c.id === id);
+      audio.play('pop');
+      ui.caption(choice?.text ?? '', () => undefined);
+      await show.run(film.then[id] ?? '');
+      if (choice?.ok) {
+        for (const c of show.cast.values()) if (c.mood !== 'sleep') c.setMood('happy');
+        audio.play('yay');
+        ui.cheer();
+        await stage.wait(700);
+        await tell(stage, sc.ok);
+        await stage.wait(500);
+        this.townNow = null;
+        this.closeStage();
+        this.busy = true; // 還在小鎮裡
+        return tries;
+      }
+      // 不合適：只看大家的表情，不出現「錯」
+      tries++;
+      await tell(stage, sc.retry);
+      left = left.filter((c) => c.id !== id);
+      ui.clearAll();
+    }
+  }
+
+  /** 重看：開場 → 換孩子點 → 圓滿的做法 */
+  private async replay(sc: Scenario): Promise<void> {
+    const { ui, audio } = this.sv;
+    const film = filmOf(sc);
+    const good = sc.choices.find((c) => c.ok);
+    this.busy = true;
+    const [backdrop] = await Promise.all([buildSet(this.game, film.set), buildFor(this.game, namesIn(film))]);
+    const stage = this.openStage(backdrop);
+    ui.setStage(stage.rect);
+    const show = new Director(stage, film, ui);
+    const say = (t: string): number => { ui.caption(t, () => audio.speak(t)); return audio.speak(t); };
+    say(sc.q);
+    await show.run(film.open);
+    await stage.yourTurn(show.cast.get('bobo') ?? { x: 180, y: 200 } as Critter);
+    ui.caption(good?.text ?? '', () => undefined);
+    await show.run(film.then[good?.id ?? ''] ?? '');
+    ui.cheer();
+    await stage.wait(say(sc.ok) + 400);
+    this.closeStage();
+    this.nextIn = Math.max(this.nextIn, 6000);
+  }
+
   // ───────────── 小電視 ─────────────
   private async openTv(): Promise<void> {
     if (this.busy || this.active || this.sv.ui.modal) return;
     const { ui, save, audio } = this.sv;
     audio.play('pop');
     const seen = EVENTS.filter((e) => save.counts[e.id]);
-    if (!seen.length) { this.bobo.look(this.lay.tv.x, this.lay.tv.y).hop(); return; }
-    const id = await ui.tv(seen.map((e) => ({ id: e.id, svg: iconSvg(EVENT_ICON[e.id]), label: e.id })));
+    const films = SCENARIOS.filter((s) => save.town[s.id]);
+    if (!seen.length && !films.length) { this.bobo.look(this.lay.tv.x, this.lay.tv.y).hop(); return; }
+    const id = await ui.tv([
+      ...seen.map((e) => ({ id: e.id, svg: iconSvg(EVENT_ICON[e.id]), label: e.id, mute: true })),
+      ...films.map((s) => ({ id: s.id, svg: cardPic(filmOf(s).pics[s.choices.find((c) => c.ok)?.id ?? ''] ?? 'star'), label: PLACES.find((p) => p.id === s.place)?.name ?? '' })),
+    ]);
+    const film = id ? scenarioById(id) : undefined;
+    if (film && !this.busy) { await this.replay(film); return; }
     const event = id ? eventById(id) : undefined;
     if (!event || this.busy) return;
     const stage = this.openStage();
@@ -832,6 +983,7 @@ export class IslandScene extends Phaser.Scene {
     if (said.need === 'quiet') { save.settings.volume = Math.max(0.1, save.settings.volume * 0.55); audio.applyVolume(); }
     writeSave(save);
     if (said.need === 'stop') {
+      this.townNow = null;
       this.closeStage();
       if (this.active) this.clearActive();
       this.nextIn = 20000;
@@ -862,13 +1014,8 @@ export class IslandScene extends Phaser.Scene {
     const xy = (p: Point): { x: number; y: number } => ({ x: Math.round(p.x * css), y: Math.round(p.y * css) });
     return {
       event: this.active?.event.id ?? null, level: this.active?.ladder?.level ?? null, counting: this.counting ? { need: this.counting.need, filled: this.counting.filled, at: xy(this.counting.at) } : null,
-      busy: this.busy, stage: !!this.stage, target: this.active ? xy(this.active.target) : null, stageSize: [STAGE_W, STAGE_H],
+      busy: this.busy, stage: !!this.stage, town: this.townNow, target: this.active ? xy(this.active.target) : null, stageSize: [STAGE_W, STAGE_H],
       bubbles: this.bubbles.map((b) => xy(b.box)), jellies: this.jellies.map((j) => ({ v: j.value, ...xy(j.img) })), tv: xy(this.lay.tv), doneToday: this.doneToday, day: this.sv.save.day,
     };
   }
 }
-
-const ACTION_WORD: Readonly<Record<ActionId, string>> = {
-  tissue: '給他面紙', sit: '陪他坐', laugh: '笑他', drum: '打鼓', blanket: '蓋被子',
-  shout: '大叫', wait: '等一下', poke: '戳他', blocks: '一起收積木',
-};

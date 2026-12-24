@@ -1,6 +1,12 @@
 import type * as Phaser from 'phaser';
-import { bodySvg, faceSvg, iconSvg, ICONS, jellySvg, MOODS, SCENERY, scenerySvg, SPECIES } from './svg';
-import type { IconId, SceneryId } from './svg';
+import { bodySvg, faceSvg, iconSvg, ICONS, jellySvg, MOODS, SCENERY, scenerySvg, SPECIES, TOWNSFOLK, wrap } from './svg';
+import type { IconId, SceneryId, Species } from './svg';
+import { PROPS } from './props';
+import type { PropId } from './props';
+import { setSvg } from './places';
+import type { SetId } from './places';
+
+export type TextureId = IconId | SceneryId | PropId | `jelly-${number}`;
 
 const monsterUrls = import.meta.glob<string>('../assets/monsters/*.webp', { eager: true, query: '?url', import: 'default' });
 export const MONSTERS: ReadonlyMap<string, string> = new Map(
@@ -40,4 +46,23 @@ export async function buildTextures(game: Phaser.Game): Promise<void> {
   for (const [name, url] of MONSTERS)
     jobs.push(toImage(url).then((img) => void game.textures.addImage(`monster-${name}`, img)));
   await Promise.all(jobs);
+}
+
+/** 小鎮的圖很多，只載入這一題用得到的，孩子才不用等 */
+export async function buildFor(game: Phaser.Game, names: Iterable<string>): Promise<void> {
+  const jobs: Promise<void>[] = [];
+  for (const n of new Set(names)) {
+    if ((TOWNSFOLK as readonly string[]).includes(n)) jobs.push(addSvg(game, `body-${n}`, bodySvg(n as Species)));
+    else if (n in PROPS) jobs.push(addSvg(game, n, wrap(100, 100, PROPS[n as PropId])));
+  }
+  await Promise.all(jobs);
+}
+/** 一次只留一個場景的背景，省記憶體 */
+let lastSet = '';
+export async function buildSet(game: Phaser.Game, id: SetId): Promise<string> {
+  const key = `set-${id}`;
+  await addSvg(game, key, setSvg(id));
+  if (lastSet && lastSet !== key && game.textures.exists(lastSet)) game.textures.remove(lastSet);
+  lastSet = key;
+  return key;
 }

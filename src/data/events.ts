@@ -94,3 +94,8 @@ export const EVENTS: readonly IslandEvent[] = [
 ];
 
 export const eventById = (id: string): IslandEvent | undefined => EVENTS.find((e) => e.id === id);
+
+export const ACTION_WORD: Readonly<Record<ActionId, string>> = {
+  tissue: '給他面紙', sit: '陪他坐', laugh: '笑他', drum: '打鼓', blanket: '蓋被子',
+  shout: '大叫', wait: '等一下', poke: '戳他', blocks: '一起收積木',
+};

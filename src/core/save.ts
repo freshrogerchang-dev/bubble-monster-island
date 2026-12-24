@@ -9,6 +9,10 @@ export interface Settings {
   voice: boolean;
   calm: boolean;
   eventsPerDay: number;
+  /** 顯示國字和注音 */
+  zhuyin: boolean;
+  /** 小鎮不分季節，全部題目都可以玩 */
+  allSeasons: boolean;
   disabledKinds: string[];
 }
 
@@ -21,15 +25,18 @@ export interface SaveData {
   noticed: Record<string, number[]>;
   /** 孩子用「我要說」說過什麼，只留次數 */
   said: Record<string, number>;
+  /** 小鎮：每一題看過幾次、最近一次換了幾個方法才選到合適的 */
+  town: Record<string, number>;
+  townTries: Record<string, number>;
   settings: Settings;
 }
 
 export const defaultSettings = (): Settings => ({
-  volume: 0.8, music: true, voice: true, calm: false, eventsPerDay: 4, disabledKinds: [],
+  volume: 0.8, music: true, voice: true, calm: false, eventsPerDay: 4, zhuyin: true, allSeasons: false, disabledKinds: [],
 });
 
 export const freshSave = (): SaveData => ({
-  version: SAVE_VERSION, day: 1, counts: {}, recent: [], noticed: {}, said: {},
+  version: SAVE_VERSION, day: 1, counts: {}, recent: [], noticed: {}, said: {}, town: {}, townTries: {},
   settings: defaultSettings(),
 });
 
@@ -74,12 +81,16 @@ export function parseSave(raw: string | null): SaveData {
     recent: strings(data['recent']).slice(-5),
     noticed,
     said: countMap(data['said']),
+    town: countMap(data['town']),
+    townTries: countMap(data['townTries']),
     settings: {
       volume: num(s['volume'], d.volume, 0, 1),
       music: bool(s['music'], d.music),
       voice: bool(s['voice'], d.voice),
       calm: bool(s['calm'], d.calm),
       eventsPerDay: Math.round(num(s['eventsPerDay'], d.eventsPerDay, 2, 8)),
+      zhuyin: bool(s['zhuyin'], d.zhuyin),
+      allSeasons: bool(s['allSeasons'], d.allSeasons),
       disabledKinds: strings(s['disabledKinds']),
     },
   };
@@ -89,6 +100,11 @@ export function recordEvent(save: SaveData, id: string, kind: string, level: num
   save.counts[id] = (save.counts[id] ?? 0) + 1;
   save.recent = [...save.recent, id].slice(-5);
   save.noticed[kind] = [...(save.noticed[kind] ?? []), level].slice(-HISTORY_LIMIT);
+}
+
+export function recordTown(save: SaveData, id: string, tries: number): void {
+  save.town[id] = (save.town[id] ?? 0) + 1;
+  save.townTries[id] = tries;
 }
 
 /** 私密瀏覽等情況 localStorage 可能丟例外；存不了也要能玩。 */

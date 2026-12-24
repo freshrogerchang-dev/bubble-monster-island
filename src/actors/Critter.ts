@@ -3,6 +3,8 @@ import { ART_SCALE } from '../art/textures';
 import { CRITTER_H, CRITTER_W, EYES, hasPupils } from '../art/svg';
 import type { Mood, Species } from '../art/svg';
 
+const WARM = new Set<Species>(['mimi', 'auntie', 'clerk', 'duck', 'baby']);
+
 /** 角色：腳底是原點。外層負責走動，內層負責呼吸和身體語言。 */
 export class Critter extends Phaser.GameObjects.Container {
   mood: Mood = 'calm';
@@ -34,7 +36,8 @@ export class Critter extends Phaser.GameObjects.Container {
     for (const p of this.pupils) p.setVisible(hasPupils(mood));
     this.idle?.stop();
     this.inner.setScale(1).setPosition(0, 0).setAngle(0);
-    this.body_.setTint(mood === 'angry' ? 0xffc4b4 : 0xffffff);
+    // 暖色的角色生氣時變紅；綠色、紫色的染紅會變咖啡色，只靠表情和動作
+    this.body_.setTint(mood === 'angry' && WARM.has(this.species) ? 0xffc4b4 : 0xffffff);
     const base = { targets: this.inner, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' };
     const cfg: Phaser.Types.Tweens.TweenBuilderConfig =
       mood === 'scared' ? { ...base, x: { from: -2, to: 2 }, duration: 90 }

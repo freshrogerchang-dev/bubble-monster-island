@@ -1,12 +1,18 @@
 import { critterSvg, iconSvg } from '../art/svg';
 import type { IconId, Mood } from '../art/svg';
+import { cardPic } from '../art/pics';
 import { averageLevel, startLevel } from '../core/cueLadder';
 import type { SaveData } from '../core/save';
 import { EVENTS, KINDS } from '../data/events';
 import { FEELINGS, NEEDS, sentence } from '../data/lines';
 import type { FeelingId, NeedId } from '../data/lines';
+import { buildingSvg } from '../art/places';
+import { PLACES, SCENARIOS } from '../data/town';
+import { zy } from './zy';
 
-export interface Card { readonly id: string; readonly svg: string; readonly label: string }
+export interface Card { readonly id: string; readonly svg: string; readonly label: string; /** 不顯示文字 */ readonly mute?: boolean }
+export interface PlaceProgress { readonly id: string; readonly done: number; readonly total: number }
+const face = (c: Card): string => c.svg + (c.mute ? '' : zy(c.label));
 export interface Said { readonly feeling: FeelingId | null; readonly need: NeedId | null }
 export type MissionId = 'missionEar' | 'missionEye' | 'missionFace' | 'missionSay';
 
@@ -31,7 +37,7 @@ function button(cls: string, label: string, html: string, onTap: () => void): HT
   return b;
 }
 
-/** 疊在畫布上的 DOM 介面。孩子看到的只有圖；文字只出現在家長區與 aria-label。 */
+/** 疊在畫布上的 DOM 介面。孩子看到的字都有注音；不看字、只看圖也能玩。 */
 export class Ui {
   /** 有全螢幕面板時，遊戲的提示計時要暫停 */
   modal = false;
@@ -44,6 +50,7 @@ export class Ui {
     private readonly speed: number,
     private readonly say: (text: string) => void,
     onTalk: () => void,
+    onTown: () => void,
     onParent: () => void,
   ) {
     const talk = button('talk', '我要說', iconSvg('talk'), onTalk);
@@ -59,7 +66,8 @@ export class Ui {
     for (const e of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) gear.addEventListener(e, cancel);
     gear.addEventListener('keydown', (e) => { if (!e.repeat && (e.key === 'Enter' || e.key === ' ')) hold(); });
     gear.addEventListener('keyup', cancel);
-    this.root.append(talk, gear);
+    const town = button('townbtn', '去小鎮', buildingSvg('#ee9384', '#fbeacb', 'star'), onTown);
+    this.root.append(talk, town, gear);
   }
 
   private panel(cls: string): { box: HTMLElement; close: () => void } {
@@ -84,7 +92,7 @@ export class Ui {
       this.cards = row;
       const pick = (id: string): void => { this.clearCards(); resolve(id); };
       for (const c of cards) {
-        const b = button('card', c.label, c.svg, () => { if (speak) this.say(c.label); pick(c.id); });
+        const b = button('card', c.label, face(c), () => { if (speak) this.say(c.label); pick(c.id); });
         b.dataset['id'] = c.id;
         row.append(b);
       }
@@ -98,6 +106,100 @@ export class Ui {
       }, 250);
       this.stopCards = () => clearInterval(timer);
     });
+  }
+
+  // ───────────── 小鎮 ─────────────
+  /** 告訴版面舞台在哪裡，字幕和選項才不會蓋到動畫 */
+  setStage(r: { left: number; top: number; right: number; bottom: number }): void {
+    const st = this.root.style;
+    st.setProperty('--stage-bottom', `${r.bottom}px`);
+    st.setProperty('--stage-right', `${r.right}px`);
+  }
+
+  /** 字幕。點喇叭可以再聽一次。 */
+  caption(text: string, onAgain: () => void): void {
+    this.quizBox().querySelector('.caption')?.remove();
+    this.quizBox().prepend(button('caption', text, `<span class="horn">${iconSvg('shout')}</span>${zy(text)}`, onAgain));
+    this.fit();
+  }
+  /** 字太多時把字幕和選項一起縮小，直到放得下 */
+  private fit(): void {
+    const q = this.quizBox();
+    for (let k = 1; k >= 0.6; k -= 0.05) {
+      q.style.setProperty('--fit', k.toFixed(2));
+      const used = [...q.children].reduce((sum, x) => sum + (x as HTMLElement).offsetHeight + 9, 0);
+      if (used <= q.clientHeight) return;
+    }
+  }
+  private quizBox(): HTMLElement {
+    let q = this.root.querySelector<HTMLElement>('.quiz');
+    if (!q) { q = el('div', 'quiz'); this.root.append(q); }
+    return q;
+  }
+
+  /** 情境題：圖＋注音。不用等唸完就能選；很久沒選才輕輕提示，最後由夥伴帶著選。 */
+  quiz(cards: readonly Card[], hint: string): Promise<string> {
+    this.clearCards();
+    return new Promise((resolve) => {
+      const row = el('div', 'options');
+      this.cards = row;
+      const pick = (id: string): void => { this.clearCards(); resolve(id); };
+      for (const c of cards) {
+        const b = button('option', c.label, `<span class="pic">${c.svg}</span>${zy(c.label)}`, () => pick(c.id));
+        b.dataset['id'] = c.id;
+        row.append(b);
+      }
+      this.quizBox().append(row);
+      this.fit();
+      let waited = 0;
+      const timer = window.setInterval(() => {
+        if (this.modal || document.hidden) return;
+        waited += 250 * Math.min(this.speed, 4); // 檢查用的快轉太快時，會搶在按下去之前自動選
+        if (waited >= 20000) row.querySelector(`[data-id="${hint}"]`)?.classList.add('hint');
+        if (waited >= 40000) pick(hint);
+      }, 250);
+      this.stopCards = () => clearInterval(timer);
+    });
+  }
+  /** 唸到哪一個，哪一個就亮起來 */
+  reading(id: string | null): void {
+    this.root.querySelectorAll<HTMLElement>('.option').forEach((o) => o.classList.toggle('reading', o.dataset['id'] === id));
+  }
+
+  /** 角色說話的泡泡，x、y 是頭頂的螢幕位置 */
+  bubble(text: string, x: number, y: number): () => void {
+    const b = el('div', 'speech', zy(text));
+    this.root.append(b);
+    const w = b.offsetWidth;
+    const left = Math.max(8, Math.min(window.innerWidth - w - 8, x - w / 2));
+    b.style.left = `${left}px`;
+    b.style.top = `${Math.max(6, y - b.offsetHeight - 12)}px`;
+    b.style.setProperty('--tail', `${Math.max(18, Math.min(w - 18, x - left))}px`);
+    return () => b.remove();
+  }
+
+  /** 小鎮地圖：選一個地方。看過幾題，屋頂下就亮幾顆星。 */
+  town(progress: readonly PlaceProgress[], onPeek: (name: string) => void): Promise<string | null> {
+    return new Promise((resolve) => {
+      const { box, close } = this.panel('town');
+      const done = (id: string | null): void => { close(); resolve(id); };
+      const g = el('div', 'streets');
+      for (const p of PLACES) {
+        const at = progress.find((x) => x.id === p.id);
+        const stars = Array.from({ length: at?.total ?? 0 }, (_, i) => `<i class="${i < (at?.done ?? 0) ? 'on' : ''}"></i>`).join('');
+        const b = button('place', p.name, `${buildingSvg(p.roof, p.wall, p.sign)}${zy(p.name)}<span class="stars">${stars}</span>`, () => { onPeek(p.name); done(p.id); });
+        b.dataset['id'] = p.id;
+        g.append(b);
+      }
+      box.append(g, button('round back', '回到島上', '<svg viewBox="0 0 100 100"><path d="M28 28L72 72M72 28L28 72"/></svg>', () => done(null)));
+    });
+  }
+
+  /** 圓滿結束：一顆星星飛出來 */
+  cheer(): void {
+    const c = el('div', 'cheer', cardPic('star'));
+    this.root.append(c);
+    window.setTimeout(() => c.remove(), 1600);
   }
 
   clearCards(): void {
@@ -121,7 +223,11 @@ export class Ui {
     return el('div', 'strip', slot(said.feeling ? feelingCard(said.feeling).svg : '') + slot(said.need ? needCard(said.need).svg : ''));
   }
 
-  clearAll(): void { this.clearCards(); this.hideStrip(); }
+  clearAll(): void {
+    this.clearCards();
+    this.hideStrip();
+    this.root.querySelectorAll('.quiz, .speech, .cheer').forEach((x) => x.remove());
+  }
 
   /** 「我要說」：孩子自己的心情和需求。選了需求就立刻說出來並照做。 */
   talk(): Promise<Said> {
@@ -140,7 +246,7 @@ export class Ui {
       const grid = (cards: Card[], cls: string, onPick: (id: string) => void): HTMLElement => {
         const g = el('div', `grid ${cls}`);
         for (const c of cards)
-          g.append(button('card', c.label, c.svg, () => {
+          g.append(button('card', c.label, face(c), () => {
             g.querySelectorAll('.picked').forEach((x) => x.classList.remove('picked'));
             g.querySelector(`[aria-label="${c.label}"]`)?.classList.add('picked');
             onPick(c.id);
@@ -169,7 +275,7 @@ export class Ui {
       const { box, close } = this.panel('tvpick');
       const done = (id: string | null): void => { close(); resolve(id); };
       const g = el('div', 'grid');
-      for (const c of seen) g.append(button('card', c.label, c.svg, () => done(c.id)));
+      for (const c of seen) g.append(button('card', c.label, face(c), () => done(c.id)));
       const back = button('round back', '回到島上', '<svg viewBox="0 0 100 100"><path d="M28 28L72 72M72 28L28 72"/></svg>', () => done(null));
       box.append(g, back);
     });
@@ -210,16 +316,25 @@ export class Ui {
     }).join('');
     const said = Object.entries(save.said).sort((a, b) => b[1] - a[1])
       .map(([k, n]) => `${[...FEELINGS, ...NEEDS].find((x) => x.id === k)?.word ?? k} ${n} 次`).join('、');
+    const townRows = PLACES.map((p) => {
+      const list = SCENARIOS.filter((x) => x.place === p.id);
+      const seen = list.filter((x) => save.town[x.id]);
+      const first = seen.filter((x) => (save.townTries[x.id] ?? 0) === 0).length;
+      return `<tr><td>${p.name}</td><td>${seen.length}／${list.length} 題</td><td>${seen.length ? `${first} 題` : '還沒玩'}</td></tr>`;
+    }).join('');
     const played = EVENTS.filter((e) => save.counts[e.id]).length;
     box.innerHTML = `<div class="sheet"><h1>家長區</h1>
       <p>這是練習工具，不是治療，也不做診斷。紀錄只存在這台裝置。</p>
       ${row('音量', `<input type="range" min="0" max="1" step="0.05" data-k="volume" value="${s.volume}">`)}
       ${row('背景音樂', check('music', s.music))}${row('語音旁白', check('voice', s.voice))}
       ${row('低刺激模式（關音樂、泡泡變少）', check('calm', s.calm))}
+      ${row('顯示國字和注音', check('zhuyin', s.zhuyin))}${row('小鎮不分季節，全部題目都開放', check('allSeasons', s.allSeasons))}
       ${row('一天幾件事', `<select data-k="eventsPerDay">${[2, 3, 4, 5, 6].map((n) => `<option ${n === s.eventsPerDay ? 'selected' : ''}>${n}</option>`).join('')}</select>`)}
       <h2>練習內容</h2><p>數字越小，代表越不需要提示。0 是自己注意到，4 是需要一起完成。</p>
       <table><tr><th>類型</th><th>玩過</th><th>最近平均</th><th>下次起始</th></tr>${rows}</table>
       <p>看過 ${played}／${EVENTS.length} 個故事。${said ? `孩子說過：${said}。` : '孩子還沒用過「我要說」按鈕。'}</p>
+      <h2>小鎮情境題</h2><p>「一次就選到」是最近一次玩的結果。</p>
+      <table><tr><th>地方</th><th>看過</th><th>一次就選到</th></tr>${townRows}</table>
       <h2>怎麼陪玩</h2><ul>
       <li>先等 5 秒，讓孩子自己注意到，不急著提醒。</li>
       <li>孩子按左上角「我要說」時，請真的回應，例如給抱抱或調小聲。</li>
@@ -231,7 +346,7 @@ export class Ui {
       const k = t.dataset['k'] ?? '';
       if (k === 'volume') s.volume = Number(t.value);
       else if (k === 'eventsPerDay') s.eventsPerDay = Number(t.value);
-      else if (k === 'music' || k === 'voice' || k === 'calm') s[k] = t.checked;
+      else if (k === 'music' || k === 'voice' || k === 'calm' || k === 'zhuyin' || k === 'allSeasons') s[k] = t.checked;
       else if (k.startsWith('kind:')) {
         const id = k.slice(5);
         s.disabledKinds = s.disabledKinds.filter((x) => x !== id);

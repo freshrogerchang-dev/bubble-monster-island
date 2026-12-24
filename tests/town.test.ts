@@ -1,0 +1,130 @@
+import { describe, expect, it } from 'vitest';
+import { cardPic } from '../src/art/pics';
+import { FILMS as _F } from '../src/data/films';
+import { PLACES as _P } from '../src/data/town';
+import { SETS, setSvg } from '../src/art/places';
+import type { SetId } from '../src/art/places';
+import { PROPS } from '../src/art/props';
+import { ICONS, MOODS, SCENERY, SPECIES, TOWNSFOLK } from '../src/art/svg';
+import { parseSave, freshSave, recordTown } from '../src/core/save';
+import { childTexts } from '../src/data/texts';
+import { filmOf, nextAt, openAt, parseFilm, SCENARIOS, seasonOf } from '../src/data/town';
+import voice from '../src/data/voice.json';
+import zhuyin from '../src/data/zhuyin.json';
+import { zy } from '../src/ui/zy';
+
+const people = new Set<string>([...SPECIES, ...TOWNSFOLK]);
+const art = new Set<string>([...Object.keys(PROPS), ...Object.keys(ICONS), ...Object.keys(SCENERY)]);
+const moods = new Set<string>(MOODS);
+const VERBS = new Set('walk to mood look hop tilt shake put del hold drop swap say think emit hearts zoom wide sfx wait rain snow add size quake'.split(' '));
+
+/** 不用畫面，照順序走一遍劇本，看有沒有叫到不在場的角色或道具 */
+function rehearse(src: string, cast: Set<string>, props: Set<string>): string[] {
+  const bad: string[] = [];
+  const need = (n: string | undefined, kind: 'actor' | 'thing'): void => {
+    if (!n || !(cast.has(n) || (kind === 'thing' && props.has(n)))) bad.push(`「${n}」不在場`);
+  };
+  const number = (n: string | undefined): void => { if (n === undefined || Number.isNaN(Number(n))) bad.push(`不是數字：${n}`); };
+  for (const { verb, args: [a, b, c, d, e] } of parseFilm(src)) {
+    if (!VERBS.has(verb)) bad.push(`不認得 ${verb}`);
+    if (['walk', 'mood', 'look', 'hop', 'say', 'think', 'zoom', 'size'].includes(verb)) need(a, 'actor');
+    if (['to', 'tilt', 'shake', 'hearts', 'hold', 'drop', 'del', 'swap'].includes(verb)) need(a, 'thing');
+    if (verb === 'mood' && !moods.has(b ?? '')) bad.push(`沒有表情 ${b}`);
+    if (verb === 'look' && !cast.has(b ?? '') && !props.has(b ?? '')) number(b);
+    if (['walk', 'tilt', 'size'].includes(verb)) number(b);
+    if (verb === 'to') { number(b); number(c); }
+    if (verb === 'hold') need(b, 'actor');
+    if (verb === 'think' && !people.has(b ?? '') && !art.has(b ?? '')) bad.push(`沒有圖 ${b}`);
+    if (verb === 'emit') { if (!art.has(a ?? '')) bad.push(`沒有圖 ${a}`); need(b, 'thing'); }
+    if (verb === 'swap' && !art.has(b ?? '')) bad.push(`沒有圖 ${b}`);
+    if (verb === 'put') { if (!art.has(a ?? '')) bad.push(`沒有圖 ${a}`); number(b); if (c !== 'f') number(c); number(d); props.add(e ?? a ?? ''); }
+    if (verb === 'add') { if (!people.has(a ?? '')) bad.push(`沒有角色 ${a}`); cast.add(a ?? ''); }
+    if (verb === 'del') props.delete(a ?? '');
+  }
+  return bad;
+}
+
+describe('小鎮情境題', () => {
+  it('53 題，每題剛好一個合適做法，每個選項都有圖卡和短片', () => {
+    expect(SCENARIOS).toHaveLength(53);
+    expect(Object.keys(_F).sort()).toEqual(SCENARIOS.map((s) => s.id).sort());
+    for (const s of SCENARIOS) {
+      const f = filmOf(s);
+      const ids = s.choices.map((c) => c.id).sort();
+      expect(s.choices.filter((c) => c.ok), s.id).toHaveLength(1);
+      expect(Object.keys(f.pics).sort(), s.id).toEqual(ids);
+      expect(Object.keys(f.then).sort(), s.id).toEqual(ids);
+      expect(_P.some((p) => p.id === s.place), s.id).toBe(true);
+      for (const p of Object.values(f.pics)) expect(cardPic(p)).toContain('<svg');
+    }
+  });
+  it('劇本排演：不會叫到不在場的角色或沒有的道具', () => {
+    for (const s of SCENARIOS) {
+      const f = filmOf(s);
+      expect(SETS[f.set], s.id).toBeTruthy();
+      const cast = f.cast.split(';').map((x) => x.trim().split(/\s+/));
+      for (const [n, , m] of cast) { expect(people.has(n ?? ''), `${s.id} ${n}`).toBe(true); if (m) expect(moods.has(m)).toBe(true); }
+      for (const [k, then] of Object.entries(f.then)) {
+        const on = new Set(cast.map((x) => x[0] ?? ''));
+        const props = new Set<string>();
+        expect([...rehearse(f.open, on, props), ...rehearse(then, on, props)], `${s.id} → ${k}`).toEqual([]);
+      }
+    }
+  });
+  it('場景圖沒有重複屬性', () => {
+    for (const id of Object.keys(SETS) as SetId[]) for (const t of setSvg(id).match(/<[a-zA-Z][^>]*>/g) ?? []) {
+      const names = [...t.matchAll(/\s([\w:-]+)=/g)].map((m) => m[1]);
+      expect(new Set(names).size, `${id} ${t.slice(0, 80)}`).toBe(names.length);
+    }
+  });
+  it('只出現全年和當季的題目；家長可以全部打開', () => {
+    expect(seasonOf(1)).toBe('winter');
+    expect(seasonOf(7)).toBe('summer');
+    expect(openAt('park', 'winter').some((s) => s.season === 'summer')).toBe(false);
+    expect(openAt('park', 'winter', true)).toHaveLength(9);
+    for (const p of _P) for (const q of ['spring', 'summer', 'autumn', 'winter'] as const) expect(openAt(p.id, q).length, p.id).toBeGreaterThan(1);
+  });
+  it('先玩沒看過的，而且不連續重複', () => {
+    const save = freshSave();
+    const list = openAt('home', 'winter');
+    let last = '';
+    for (let i = 0; i < list.length * 2; i++) {
+      const s = nextAt(list, save.town, last);
+      expect(s?.id).not.toBe(last);
+      last = s?.id ?? '';
+      recordTown(save, last, 0);
+      if (i === list.length - 1) expect(Object.keys(save.town)).toHaveLength(list.length);
+    }
+    expect(parseSave(JSON.stringify(save))).toEqual(save);
+  });
+});
+
+describe('注音與語音', () => {
+  const table = zhuyin as Record<string, string>;
+  it('每一句的每個國字都有合法的注音', () => {
+    for (const t of childTexts()) {
+      const han = [...t].filter((c) => /\p{Script=Han}/u.test(c));
+      const z = (table[t] ?? '').split(' ');
+      expect(z.length, t).toBe(han.length);
+      for (const x of z) expect(x, t).toMatch(/^[ㄅ-ㄙ]?[ㄧㄨㄩ]?[ㄚ-ㄦ]?[ˊˇˋ˙]?$/);
+      expect((zy(t).match(/<b>/g) ?? []).length).toBe(han.length);
+      expect((zy(t).match(/<i>/g) ?? []).length).toBe(han.length);
+    }
+  });
+  it('容易讀錯的字', () => {
+    const has = (t: string, z: string): void => expect(table[t], t).toContain(z);
+    has('他睡著了。', 'ㄓㄠˊ');
+    has('我很生氣，請還給我。', 'ㄏㄨㄢˊ');
+    has('好棒！睡前刷牙上廁所，早點睡才會長高高。', 'ㄓㄤˇ ㄍㄠ ㄍㄠ');
+    has('好棒！垃圾丟進垃圾桶，公園好乾淨。', 'ㄌㄜˋ ㄙㄜˋ');
+    has('對！先下後上，大家都方便。', 'ㄉㄚˋ ㄐㄧㄚ');
+    has('累了', 'ㄌㄟˋ');
+  });
+  it('錄音對照表都對得到遊戲裡的句子', () => {
+    const all = new Set(childTexts());
+    for (const [t, v] of Object.entries(voice as unknown as Record<string, [string, number]>)) {
+      expect(all.has(t), t).toBe(true);
+      expect(v[1]).toBeGreaterThan(300);
+    }
+  });
+});

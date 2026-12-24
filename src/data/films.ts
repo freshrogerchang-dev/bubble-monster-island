@@ -1,0 +1,562 @@
+import type { SetId } from '../art/places';
+
+/**
+ * 小鎮短片的劇本。每句指令用分號隔開，前面加 & 代表不等它做完。
+ *   walk 誰 x [毫秒]｜to 誰 x y [毫秒]｜mood 誰 表情｜look 誰 誰或x｜hop 誰 [次]｜tilt 誰 角度｜shake 誰
+ *   put 圖 x y 大小 [名字]（y 寫 f＝放地上）｜del 名字｜hold 名字 誰｜drop 名字｜swap 名字 圖
+ *   say 誰 台詞｜think 誰 圖｜emit 圖 誰 [個]｜hearts 誰｜zoom 誰 [倍]｜wide｜sfx 聲音｜wait 毫秒｜rain｜snow
+ * 危險的做法不演出「做成功」：大人會先把孩子攔下來。
+ */
+export interface Film {
+  readonly set: SetId;
+  /** 名字 x [表情]；名字 x [表情] */
+  readonly cast: string;
+  readonly open: string;
+  /** 選項圖卡：一到三個「角色:表情」或圖示 */
+  readonly pics: Readonly<Record<string, string>>;
+  /** 每個選項選了以後的短片 */
+  readonly then: Readonly<Record<string, string>>;
+}
+
+export const FILMS: Readonly<Record<string, Film>> = {
+  // ── 家裡 ──
+  'home.stranger_knock': {
+    set: 'living', cast: 'bobo 150; papa 50',
+    open: 'sfx knock; mood bobo surprised; look bobo 285; wait 400; sfx knock; think bobo stranger',
+    pics: { call_adult: 'bobo papa', open: 'bobo hand', go_out: 'bobo stranger' },
+    then: {
+      call_adult: 'walk bobo 105; say bobo 爸爸，有人敲門！; mood papa happy; hearts papa; walk papa 215; look bobo papa',
+      open: 'walk bobo 205; mood papa scared; walk papa 150 500; put stop 190 70 60; sfx startle; mood bobo surprised; look bobo papa',
+      go_out: 'think bobo steps; walk bobo 200; mood papa scared; walk papa 145 500; put stop 190 70 60; sfx startle; mood bobo scared',
+    },
+  },
+  'home.spring_rain': {
+    set: 'yard', cast: 'bobo 80; mama 150',
+    open: 'rain; mood bobo surprised; look bobo 200; think mama umbrella',
+    pics: { umbrella: 'bobo:happy umbrella', run_out: 'bobo:sad sweat', puddle: 'bobo splash' },
+    then: {
+      umbrella: 'put umbrella 80 120 84 u; hold u bobo; put boots 80 f 40 b; hold b bobo; mood bobo happy; &walk mama 290 1500; walk bobo 230 1500; hop bobo 2',
+      run_out: 'walk bobo 240 700; emit sweat bobo 5; mood bobo sad; shake bobo; look mama bobo; mood mama surprised',
+      puddle: 'put puddle 240 f 80; walk bobo 236 700; hop bobo; sfx whoosh; emit sweat bobo 8; mood bobo sad; shake bobo',
+    },
+  },
+  'home.autumn_leaves': {
+    set: 'yard', cast: 'bobo 70; papa 220',
+    open: 'put leaves 160 f 60 l1; put leaves 270 f 54 l2; put broom 252 200 74 b; hold b papa; mood papa tired; emit leaf papa 3',
+    pics: { help: 'bobo:happy broom', scatter: 'bobo leaves', tv: 'bobo tv' },
+    then: {
+      help: 'put broom 90 200 62 c; hold c bobo; walk bobo 130; say bobo 我來幫忙！; mood papa happy; shake l1; del l1; shake l2; del l2; hearts papa',
+      scatter: 'walk bobo 150; hop bobo; emit leaves bobo 6; sfx whoosh; mood papa sad; look papa bobo; mood bobo surprised',
+      tv: 'think bobo tv; walk bobo -40; mood papa tired; emit sweat papa 3; wait 500',
+    },
+  },
+  'home.winter_coat': {
+    set: 'yard', cast: 'bobo 90; mama 180',
+    open: 'snow; think mama snow; look bobo mama',
+    pics: { coat: 'bobo:happy coat scarf', tshirt: 'bobo tshirt', no_shoes: 'bobo steps' },
+    then: {
+      coat: 'put coat 90 214 62 c; hold c bobo; put scarf 90 186 46 s; hold s bobo; mood bobo happy; &walk mama 310; walk bobo 230; hop bobo 2',
+      tshirt: 'put tshirt 90 214 56 c; hold c bobo; walk bobo 235; mood bobo scared; shake bobo; emit snow bobo 6; mood mama surprised; look mama bobo',
+      no_shoes: 'walk bobo 235; hop bobo 2; mood bobo pain; shake bobo; emit snow bobo 5; mood mama scared; look mama bobo',
+    },
+  },
+  'home.neighbor_greet': {
+    set: 'gate', cast: 'bobo 120; mama 60; auntie 330',
+    open: 'walk auntie 250; mood auntie happy; say auntie 早安！; look bobo auntie',
+    pics: { reply: 'bobo:happy hand', hide: 'mama bobo:scared', turn_away: 'bobo steps' },
+    then: {
+      reply: 'mood bobo happy; hop bobo; say bobo 阿姨早安！; hop auntie 2; hearts auntie',
+      hide: 'walk bobo 20; mood auntie surprised; look auntie bobo; wait 500; mood auntie sad',
+      turn_away: 'look bobo 0; walk bobo -40; mood auntie surprised; wait 400; mood auntie sad',
+    },
+  },
+  'home.bathroom_slippery': {
+    set: 'bath', cast: 'bobo 80; papa 280',
+    open: 'put puddle 160 f 70; put puddle 220 f 50; emit suds bobo 5; look bobo 200',
+    pics: { slow: 'bobo papa', run: 'bobo steps', jump: 'bobo splash' },
+    then: {
+      slow: 'walk papa 170; mood bobo calm; walk bobo 130 1400; &walk papa 290 1800; walk bobo 240 1800; mood bobo happy; hop papa; hearts bobo',
+      run: 'walk bobo 150 350; tilt bobo 50; mood bobo scared; sfx startle; walk papa 210 400; mood papa scared; tilt bobo 0',
+      jump: 'hop bobo 2; tilt bobo -45; mood bobo scared; sfx startle; walk papa 160 500; mood papa scared; tilt bobo 0',
+    },
+  },
+  'home.help_housework': {
+    set: 'dining', cast: 'bobo 80; mama 300',
+    open: 'put table 170 f 100; put dishes 170 188 46 d; emit cookie bobo 2; mood bobo happy; look mama 170; wait 300; look bobo 170',
+    pics: { take_to_sink: 'bobo:happy dishes', leave_and_play: 'bobo toycar', hide_under_table: 'table dishes' },
+    then: {
+      take_to_sink: 'walk bobo 130; hold d bobo; walk bobo 235 1400; mood mama happy; say bobo 媽媽，給你！; hold d mama; hearts mama',
+      leave_and_play: 'put toycar 30 f 40 t; walk bobo 50; hop bobo 2; look mama 170; mood mama tired; emit sweat mama 3',
+      hide_under_table: 'walk bobo 130; to d 170 238 600; mood mama surprised; look mama 170; mood bobo surprised; look bobo mama',
+    },
+  },
+  'home.pack_backpack': {
+    set: 'living', cast: 'bobo 90; mama 290',
+    open: 'put backpack 180 f 70 b; put picturelist 180 110 60 p; look bobo 180; think mama notebook',
+    pics: { follow_picture_list: 'picturelist backpack', pack_only_toys: 'toybear toycar backpack', do_it_tomorrow: 'bobo:sleep backpack' },
+    then: {
+      follow_picture_list: 'put bottle 110 160 40 x; to x 180 210; del x; sfx pop; put hanky 110 160 40 y; to y 180 210; del y; sfx pop; put notebook 110 160 40 z; to z 180 210; del z; sfx found; mood bobo happy; hop bobo 2; mood mama happy; hearts mama',
+      pack_only_toys: 'put toybear 120 160 44 x; to x 180 206; del x; put toycar 120 160 44 y; to y 180 206; del y; shake b; think mama bottle; mood mama surprised; mood bobo surprised',
+      do_it_tomorrow: 'walk bobo 30; mood bobo sleep; emit zzz bobo 3; look mama b; mood mama tired; wait 400',
+    },
+  },
+  'home.bedtime': {
+    set: 'bedroom', cast: 'bobo 135; mama 52',
+    open: 'put bed 270 f 130 b; mood bobo tired; emit zzz bobo 2; look mama bobo',
+    pics: { brush_sleep: 'bobo:happy toothbrush bed', more_tv: 'bobo:tired tv', snack_bed: 'cookie bed' },
+    then: {
+      brush_sleep: 'put toothbrush 120 200 44 t; hold t bobo; emit suds bobo 6; wait 400; del t; mood bobo happy; walk bobo 262; hop bobo; mood bobo sleep; emit zzz bobo 3; hearts mama; mood mama happy',
+      more_tv: 'put tv 180 f 64 v; walk bobo 130; shake v; mood bobo tired; tilt bobo 14; emit zzz bobo 2; mood mama surprised',
+      snack_bed: 'walk bobo 250; emit cookie bobo 5; put germ 290 160 44 g; shake g; mood bobo pain; mood mama surprised',
+    },
+  },
+  // ── 過馬路 ──
+  'crossing.red_light': {
+    set: 'street', cast: 'bobo 190; mama 140',
+    open: 'put redlight 292 170 74 l; &put car -60 258 92 c; to c 420 258 1700; sfx whoosh; look bobo l',
+    pics: { wait: 'mama bobo redlight', run: 'bobo steps', play: 'bobo ball' },
+    then: {
+      wait: 'mood mama happy; look bobo mama; walk bobo 180 300; to c -60 258 10; to c 420 258 1600; swap l greenlight; sfx found; &to mama 190 296 1600; to bobo 255 296 1600; hearts bobo',
+      run: 'to bobo 205 222 200; mood mama scared; put stop 200 100 64; to mama 176 224 250; sfx startle; mood bobo scared; to c -60 258 10; to c 420 258 1300; shake bobo',
+      play: 'put ball 215 210 32 k; to k 235 258 500; mood mama scared; put stop 200 100 64; to c -60 258 10; to c 420 258 1200; sfx startle; mood bobo scared',
+    },
+  },
+  'crossing.green_turning_car': {
+    set: 'street', cast: 'bobo 190; mama 140',
+    open: 'put greenlight 292 170 74 l; put car -60 258 92 c; to c 100 258 900; sfx whoosh; shake c; mood bobo surprised; look bobo c',
+    pics: { wait_adult: 'mama bobo car', run: 'bobo steps greenlight', alone: 'bobo steps' },
+    then: {
+      wait_adult: 'look bobo mama; mood mama happy; to c 430 258 1700; look bobo 0; wait 400; &to mama 190 296 1600; to bobo 255 296 1600; mood bobo happy; hearts mama',
+      run: 'to bobo 205 222 200; put stop 200 100 64; mood mama scared; to mama 176 224 250; sfx startle; mood bobo scared; to c 430 258 900; shake bobo',
+      alone: 'walk bobo 225; put stop 200 100 64; mood mama scared; to mama 190 224 350; sfx startle; mood bobo surprised; to c 430 258 1100',
+    },
+  },
+  'crossing.hold_hands': {
+    set: 'street', cast: 'bobo 200; mama 130',
+    open: 'put greenlight 292 170 74 l; put hand 168 176 34 h; look mama bobo; look bobo mama',
+    pics: { hold: 'mama:happy bobo:happy', run_ahead: 'bobo steps', phone: 'bobo phone' },
+    then: {
+      hold: 'del h; walk bobo 180; mood mama happy; hearts mama; &to mama 190 296 1900; to bobo 252 296 1900; mood bobo happy',
+      run_ahead: 'walk bobo 262 500; mood mama scared; put stop 210 90 60; walk mama 215 400; sfx startle; mood bobo surprised; look bobo mama',
+      phone: 'put phone 224 182 38 p; hold p bobo; walk bobo 235 1200; put bang 250 120 50; sfx startle; mood mama scared; walk mama 190 400; mood bobo surprised',
+    },
+  },
+  // ── 公車 ──
+  'bus.exit_first': {
+    set: 'stop', cast: 'bobo 112; mama 48',
+    open: 'put bus 480 170 230 b; to b 240 170 1500; sfx whoosh; add auntie 280 calm; add kiki 310 calm; walk auntie 230 500; look bobo auntie',
+    pics: { wait_exit: 'mama bobo clock', push_in: 'bobo bang auntie:angry', door: 'bobo stop' },
+    then: {
+      wait_exit: 'mood mama happy; walk auntie 380 1300; walk kiki 400 900; &walk mama 170; walk bobo 250; mood bobo happy; hop bobo; hearts bobo',
+      push_in: 'walk bobo 195 350; put bang 215 160 56; sfx startle; mood auntie scared; shake auntie; mood kiki surprised; mood bobo surprised',
+      door: 'walk bobo 170; mood auntie surprised; walk auntie 215 300; shake auntie; mood kiki tired; emit sweat auntie 3; mood mama surprised',
+    },
+  },
+  'bus.give_seat': {
+    set: 'businside', cast: 'bobo 70; mimi 125; grandma 400',
+    open: 'to bobo 66 214 10; to mimi 138 214 10; walk grandma 250; shake grandma; mood grandma tired; look bobo grandma',
+    pics: { offer: 'bobo:happy grandma bench', sleep: 'bobo:sleep zzz', bag: 'backpack bench' },
+    then: {
+      offer: 'to bobo 190 262 600; say bobo 奶奶請坐！; mood grandma happy; to grandma 62 222 1200; hearts grandma; hop bobo',
+      sleep: 'mood bobo sleep; emit zzz bobo 3; look mimi bobo; mood grandma tired; shake grandma; emit sweat grandma 3',
+      bag: 'put backpack 180 196 48 k; mood grandma sad; look grandma k; shake grandma; mood mimi surprised',
+    },
+  },
+  // ── 商店 ──
+  'store.pay': {
+    set: 'store', cast: 'bobo 80; clerk 316; mimi 215',
+    open: 'mood clerk happy; put snack 60 150 40 s; to s 100 190; hold s bobo; mood bobo happy',
+    pics: { queue_pay: 'mimi bobo clerk', take: 'snack backpack', eat: 'bobo:happy snack' },
+    then: {
+      queue_pay: 'walk bobo 150; wait 400; to mimi 400 262 1200; walk bobo 235; put coin 256 176 36 c; to c 296 180; sfx found; say clerk 謝謝！; hearts clerk; mood bobo happy',
+      take: 'put backpack 80 226 44 b; hold b bobo; del s; walk bobo 40; mood clerk surprised; put stop 180 90 56; look clerk bobo; mood bobo surprised',
+      eat: 'hop bobo; emit cookie bobo 5; mood clerk surprised; mood mimi surprised; look mimi bobo; wait 400; mood clerk sad',
+    },
+  },
+  'store.bag_question': {
+    set: 'store', cast: 'bobo 200; mama 130; clerk 316',
+    open: 'put paperbag 266 168 50 b; mood clerk happy; say clerk 需要袋子嗎？; look bobo clerk',
+    pics: { no_thanks: 'bobo:happy hand', ignore: 'bobo steps', shout: 'bobo:angry shout' },
+    then: {
+      no_thanks: 'mood bobo happy; say bobo 不用，謝謝！; hop clerk; del b; hearts clerk; mood mama happy',
+      ignore: 'look bobo 0; walk bobo 60; mood clerk surprised; wait 400; mood clerk sad; look mama bobo',
+      shout: 'mood bobo angry; sfx startle; emit bang bobo 4; shake clerk; mood clerk scared; mood mama surprised',
+    },
+  },
+  'store.change_thanks': {
+    set: 'store', cast: 'bobo 205; clerk 316',
+    open: 'mood clerk happy; put coin 290 170 38 c; to c 240 190; put snack 290 160 36 s; to s 226 200; look bobo clerk',
+    pics: { thanks: 'bobo:happy heart', grab_go: 'bobo steps snack', drop: 'coin steps' },
+    then: {
+      thanks: 'hold s bobo; del c; mood bobo happy; say bobo 謝謝！; hop clerk; hearts clerk',
+      grab_go: 'hold s bobo; del c; walk bobo 30 700; mood clerk surprised; wait 400; mood clerk sad',
+      drop: 'to c 190 244 400; sfx pop; shake c; mood clerk surprised; look clerk c; wait 300; mood clerk sad',
+    },
+  },
+  // ── 幼兒園 ──
+  'kindergarten.wash_before_meal': {
+    set: 'class', cast: 'bobo 90; teacher 300',
+    open: 'put desk 190 f 90; put bowl 190 186 44 w; put germ 60 206 26 g1; put germ 122 200 24 g2; shake g1; shake g2; mood bobo surprised',
+    pics: { wash: 'sink soap', eat: 'bobo bowl germ', wipe: 'tshirt germ' },
+    then: {
+      wash: 'put sink 40 f 70; walk bobo 84; emit suds bobo 8; sfx pop; del g1; del g2; mood bobo happy; hop bobo; walk bobo 130; emit bowl bobo 1; hearts teacher; mood teacher happy',
+      eat: 'walk bobo 140; to g1 130 190 400; to g2 145 180 400; hop bobo; mood bobo pain; shake bobo; mood teacher surprised',
+      wipe: 'shake bobo; to g1 80 226 300; to g2 102 226 300; shake g1; mood teacher surprised; mood bobo surprised; look bobo g1',
+    },
+  },
+  'kindergarten.toilet': {
+    set: 'bath', cast: 'bobo 150; teacher 40',
+    open: 'put toilet 230 f 80 t; put sink 312 f 70 s; look bobo 230; wait 300; look bobo 312',
+    pics: { flush_wash: 'toilet soap', leave: 'bobo steps', play_water: 'sink splash' },
+    then: {
+      flush_wash: 'shake t; sfx whoosh; emit drop t 3; walk bobo 280; emit suds bobo 7; mood bobo happy; hop bobo; mood teacher happy; hearts bobo',
+      leave: 'walk bobo 90; put germ 110 180 26 g; hold g bobo; mood teacher surprised; look teacher t; shake g; mood bobo surprised',
+      play_water: 'walk bobo 275; emit sweat s 10; sfx whoosh; put puddle 260 f 70; mood teacher surprised; mood bobo surprised',
+    },
+  },
+  'kindergarten.friend_crying': {
+    set: 'class', cast: 'bobo 80; mimi 290 cry; kiki 160',
+    open: 'sfx cry; look bobo mimi; look kiki mimi; zoom mimi 1.5; wait 900; wide',
+    pics: { comfort: 'bobo mimi:sad heart', laugh: 'laugh', ignore: 'bobo steps' },
+    then: {
+      comfort: 'walk bobo 225; say bobo 你還好嗎？; put tissue 256 190 40 t; mood mimi sad; wait 500; mood mimi happy; hearts mimi',
+      laugh: 'mood bobo happy; sfx laugh; emit laugh bobo 2; mood mimi cry; sfx cry; zoom mimi 1.5; wait 800; wide; mood bobo surprised',
+      ignore: 'look bobo 0; walk bobo 20; sfx cry; zoom mimi 1.5; wait 900; wide',
+    },
+  },
+  'kindergarten.winter_cough': {
+    set: 'class', cast: 'bobo 120; mimi 230',
+    open: 'mood bobo pain; shake bobo; put germ 150 180 22 g; shake g; look mimi bobo',
+    pics: { mask: 'bobo mask', cough_at: 'bobo:pain germ mimi:scared', hand: 'hand germ toybear' },
+    then: {
+      mask: 'put mask 120 216 46 m; hold m bobo; del g; mood bobo calm; shake bobo; mood mimi happy; hop mimi; hearts mimi',
+      cough_at: 'shake bobo; emit germ bobo 6; to g 226 190 400; mood mimi scared; shake mimi; mood bobo surprised',
+      hand: 'shake bobo; put toybear 180 f 50 y; to g 180 216 500; walk mimi 212; to g 214 190 400; mood mimi pain; mood bobo surprised',
+    },
+  },
+  'kindergarten.need_toilet': {
+    set: 'class', cast: 'bobo 120; teacher 300',
+    open: 'put blocks 70 f 50; mood bobo pain; shake bobo; think bobo toilet; look teacher bobo',
+    pics: { go_now: 'bobo teacher toilet', hold: 'bobo:pain blocks', hide: 'bobo:sad desk' },
+    then: {
+      go_now: 'walk bobo 235; say bobo 老師，我想上廁所！; mood teacher happy; walk bobo 400 700; wait 500; walk bobo 235 700; mood bobo happy; hearts teacher',
+      hold: 'look bobo 70; shake bobo; shake bobo; mood bobo sad; emit sweat bobo 4; walk teacher 190; put pants 150 200 40; mood teacher calm; look teacher bobo',
+      hide: 'put desk 60 f 90; walk bobo 50; mood bobo sad; shake bobo; walk teacher 150; look teacher bobo; put pants 110 190 40',
+    },
+  },
+  'kindergarten.earthquake': {
+    set: 'class', cast: 'bobo 110; teacher 300; mimi 60',
+    open: 'put desk 200 f 120 d; quake; mood bobo scared; mood mimi scared; mood teacher surprised; quake',
+    pics: { duck_cover: 'desk bobo', run_out: 'bobo steps', stand_cry: 'sash bobo:scared' },
+    then: {
+      duck_cover: 'size bobo 0.55; &walk mimi 170 500; walk bobo 205 500; size mimi 0.5; quake; wait 300; mood bobo calm; mood mimi calm; mood teacher happy; hearts bobo',
+      run_out: 'walk bobo 170 300; quake; put blocks 200 60 34 k; to k 190 236 400; sfx startle; mood bobo scared; walk teacher 230 400; mood teacher scared',
+      stand_cry: 'walk bobo 280; quake; emit bang bobo 3; mood bobo cry; mood teacher scared; look teacher bobo; walk teacher 235 400',
+    },
+  },
+  // ── 公園 ──
+  'park.slide_queue': {
+    set: 'park', cast: 'bobo 50; mimi 170; kiki 120',
+    open: 'put slide 270 f 130 s; look mimi s; look kiki s; look bobo s; think bobo slide',
+    pics: { queue: 'mimi kiki bobo:happy', cut: 'bobo bang mimi:angry', push: 'bobo hand mimi:scared' },
+    then: {
+      queue: 'walk bobo 75; to mimi 240 150 700; to mimi 335 252 500; &walk mimi 40 1500; walk kiki 170; walk bobo 125; to kiki 240 150 600; to kiki 330 252 500; &walk kiki 100 1500; walk bobo 190; to bobo 240 150 600; mood bobo happy; to bobo 300 252 500; hop bobo 2; hearts bobo',
+      cut: 'to bobo 205 254 600; mood mimi angry; mood kiki sad; sfx grumble; shake mimi; look bobo mimi; mood bobo surprised',
+      push: 'walk bobo 85; shake kiki; tilt kiki 40; mood kiki cry; sfx cry; mood mimi surprised; mood bobo surprised; tilt kiki 0',
+    },
+  },
+  'park.bump_sorry': {
+    set: 'park', cast: 'bobo 80; mimi 210',
+    open: 'walk bobo 172 400; put bang 192 170 50 x; sfx startle; tilt mimi 60; mood mimi cry; del x; mood bobo surprised; walk bobo 140 300',
+    pics: { sorry: 'bobo:sad hand mimi:sad', ignore: 'bobo steps', laugh: 'laugh' },
+    then: {
+      sorry: 'walk bobo 160; mood bobo sad; say bobo 對不起！; tilt mimi 0; mood mimi calm; put bandage 210 240 30; wait 300; mood mimi happy; mood bobo happy; hearts mimi',
+      ignore: 'look bobo 0; walk bobo 30; sfx cry; zoom mimi 1.4; wait 900; wide',
+      laugh: 'mood bobo happy; sfx laugh; emit laugh bobo 2; sfx cry; mood mimi cry; zoom mimi 1.4; wait 800; wide',
+    },
+  },
+  'park.litter': {
+    set: 'park', cast: 'bobo 110',
+    open: 'put bin 290 f 76 b; put wrapper 140 200 36 w; hold w bobo; look bobo w',
+    pics: { bin: 'wrapper bin', ground: 'wrapper steps', bush: 'wrapper leaf' },
+    then: {
+      bin: 'walk bobo 230; drop w; to w 290 160 400; to w 290 190 250; del w; sfx found; hop bobo 2; mood bobo happy; emit tulip b 3',
+      ground: 'drop w; to w 150 244 400; sfx pop; emit wrapper bobo 4; mood bobo surprised; look bobo w; wait 500',
+      bush: 'put bush 60 f 90 h; walk bobo 90; drop w; to w 60 226 400; shake h; emit wrapper h 3; mood bobo surprised',
+    },
+  },
+  'park.spring_flowers': {
+    set: 'park', cast: 'bobo 80; mimi 320',
+    open: 'put tulip 170 f 60 a; put tulip 210 f 66 b; put tulip 250 f 58 c; mood bobo happy; look bobo a',
+    pics: { look: 'eye tulip', pick: 'hand tulip', stomp: 'steps tulip' },
+    then: {
+      look: 'walk bobo 130; look bobo a; emit heart bobo 4; shake a; shake b; walk mimi 290; mood mimi happy; hop mimi; hearts bobo',
+      pick: 'walk bobo 140; hold a bobo; sfx droop; tilt a 90; mood mimi sad; look mimi a; mood bobo surprised',
+      stomp: 'walk bobo 210; tilt a 80; tilt b 80; tilt c 80; sfx droop; mood mimi cry; mood bobo surprised',
+    },
+  },
+  'park.spring_bugs': {
+    set: 'park', cast: 'bobo 120',
+    open: 'put butterfly 380 90 46 f; to f 250 130 900; to f 190 170 700; look bobo f; mood bobo surprised',
+    pics: { watch: 'eye butterfly', grab: 'hand butterfly', chase: 'bobo steps butterfly' },
+    then: {
+      watch: 'mood bobo calm; look bobo f; to f 120 130 900; mood bobo happy; hearts bobo; to f 200 90 700',
+      grab: 'put hand 150 180 40 h; to h 186 172 300; sfx startle; to f 400 40 600; del h; mood bobo sad; look bobo 360',
+      chase: 'to f 300 100 500; walk bobo 260 600; to f 400 40 500; sfx whoosh; mood bobo sad; emit sweat bobo 3',
+    },
+  },
+  'park.summer_sun': {
+    set: 'park', cast: 'bobo 120; mama 50',
+    open: 'put sun 290 70 80 s; shake s; emit sweat bobo 2; look bobo s',
+    pics: { hat: 'bobo:happy hat sunscreen', nothing: 'bobo sun', coat: 'coat sun' },
+    then: {
+      hat: 'put hat 120 160 62 h; hold h bobo; put sunscreen 90 190 36 c; shake c; del c; mood bobo happy; walk bobo 240; hop bobo 2; hearts mama; mood mama happy',
+      nothing: 'walk bobo 240; emit sweat bobo 7; mood bobo tired; tilt bobo 12; mood mama surprised; look mama bobo',
+      coat: 'put coat 120 212 60 c; hold c bobo; walk bobo 230; emit sweat bobo 9; mood bobo tired; tilt bobo 14; mood mama surprised',
+    },
+  },
+  'park.summer_water': {
+    set: 'park', cast: 'bobo 150; mimi 260',
+    open: 'hop bobo 3; hop mimi 2; emit sweat bobo 6; mood bobo tired; think bobo water',
+    pics: { water: 'bobo:happy water', soda: 'soda', keep: 'bobo:tired steps' },
+    then: {
+      water: 'put bench 80 f 80; walk bobo 90; put water 122 196 38 w; hold w bobo; emit drop bobo 3; mood bobo happy; walk mimi 170; hop mimi; hearts bobo',
+      soda: 'put soda 184 196 40 a; hold a bobo; emit soda bobo 3; mood bobo pain; shake bobo; mood mimi surprised; look mimi bobo',
+      keep: 'walk bobo 300 500; walk bobo 60 500; emit sweat bobo 8; mood bobo tired; tilt bobo 16; mood mimi surprised; look mimi bobo',
+    },
+  },
+  'park.summer_pond': {
+    set: 'pond', cast: 'bobo 110; papa 40',
+    open: 'emit sweat bobo 2; look bobo 270; think bobo splash; shake bobo',
+    pics: { ask_adult: 'papa bobo:happy', jump: 'bobo splash', lean: 'bobo hand puddle' },
+    then: {
+      ask_adult: 'look bobo papa; say bobo 爸爸，可以玩水嗎？; mood papa happy; hop papa; &walk papa 130; walk bobo 180; emit drop bobo 6; mood bobo happy; hearts papa',
+      jump: 'walk bobo 150 400; mood papa scared; put stop 180 90 64; walk papa 115 350; sfx startle; mood bobo surprised; look bobo papa',
+      lean: 'walk bobo 155; tilt bobo 24; mood papa scared; put stop 180 90 64; walk papa 120 350; sfx startle; tilt bobo 0; mood bobo surprised',
+    },
+  },
+  'park.angry': {
+    set: 'park', cast: 'bobo 120; kiki 230',
+    open: 'put ball 150 210 34 b; walk kiki 178 400; hold b kiki; walk kiki 260 400; mood kiki happy; mood bobo angry; sfx grumble',
+    pics: { breathe_talk: 'bobo:calm talk', push: 'bobo:angry hand', throw: 'bobo:angry shout bang' },
+    then: {
+      breathe_talk: 'mood bobo calm; emit bubble bobo 5; wait 600; say bobo 我很生氣，請還給我。; mood kiki sad; walk kiki 190; hold b bobo; mood bobo happy; mood kiki happy; hearts bobo',
+      push: 'walk bobo 220 350; put bang 238 160 50; tilt kiki 50; mood kiki cry; sfx cry; mood bobo surprised; tilt kiki 0',
+      throw: 'emit bang bobo 5; sfx startle; shake bobo; mood kiki scared; shake kiki; walk kiki 330',
+    },
+  },
+  // ── 朋友家 ──
+  'friend.excuse_me': {
+    set: 'friend', cast: 'bobo 330; auntie 200; mimi 110',
+    open: 'mood auntie happy; walk bobo 280; look bobo auntie; hop mimi; mood mimi happy; put hand 236 176 32 h',
+    pics: { excuse_me: 'bobo:happy shoes', run_in: 'bobo steps', open_fridge: 'bobo fridge' },
+    then: {
+      excuse_me: 'del h; mood bobo happy; say bobo 阿姨好，打擾了！; put shoes 316 f 34; hop auntie; hearts auntie; walk bobo 160; hop mimi 2',
+      run_in: 'del h; walk bobo 50 600; emit steps bobo 5; mood auntie surprised; mood mimi surprised; look auntie bobo',
+      open_fridge: 'del h; put fridge 44 f 110 f; walk bobo 90 600; shake f; mood auntie surprised; look auntie bobo; mood mimi surprised',
+    },
+  },
+  'friend.snack_thanks': {
+    set: 'friend', cast: 'bobo 70; mimi 130; auntie 330',
+    open: 'put table 210 f 100; put cookie 226 180 38 c; hold c auntie; walk auntie 285; drop c; to c 195 190; put juice 226 188 38 j; mood auntie happy; look bobo c',
+    pics: { thanks: 'bobo:happy cookie heart', grab_all: 'cookie juice bobo', yuck: 'bobo:angry cookie' },
+    then: {
+      thanks: 'say bobo 謝謝阿姨！; mood bobo happy; mood mimi happy; hop auntie; emit cookie bobo 3; hearts auntie',
+      grab_all: 'walk bobo 165 400; hold c bobo; hold j bobo; walk bobo 40; mood mimi sad; mood auntie surprised; look mimi bobo',
+      yuck: 'mood bobo angry; shake bobo; sfx grumble; mood auntie sad; look auntie c; mood mimi surprised',
+    },
+  },
+  'friend.tidy_toys': {
+    set: 'friend', cast: 'bobo 80; mimi 270',
+    open: 'put toybox 180 f 70 k; put toycar 40 f 36 a; put toybear 130 f 38 b; put blocks 320 f 38 c; mood mimi tired; look mimi c',
+    pics: { tidy_together: 'bobo mimi toybox', leave_mess: 'bobo tv', take_home: 'toybear backpack' },
+    then: {
+      tidy_together: '&to a 180 214; to c 180 214; del a; del c; sfx pop; to b 180 210; del b; sfx found; shake k; mood bobo happy; mood mimi happy; hop mimi 2; hop bobo 2; hearts mimi',
+      leave_mess: 'put tv 24 180 50; walk bobo 60; look bobo 0; mood mimi sad; look mimi c; emit sweat mimi 3',
+      take_home: 'walk bobo 110; put backpack 82 226 44 p; hold p bobo; to b 84 210; del b; mood mimi sad; look mimi bobo; mood bobo surprised',
+    },
+  },
+  'friend.goodbye': {
+    set: 'friend', cast: 'bobo 230; mimi 110; auntie 50',
+    open: 'mood mimi happy; mood auntie happy; hop mimi; look bobo mimi; think bobo house',
+    pics: { see_you: 'bobo:happy hand', just_leave: 'bobo steps', wont_go: 'bobo:cry stop' },
+    then: {
+      see_you: 'mood bobo happy; say bobo 謝謝阿姨，掰掰！; hop auntie; hop mimi 2; hearts mimi; walk bobo 300',
+      just_leave: 'walk bobo 400 900; mood mimi sad; mood auntie surprised; wait 500',
+      wont_go: 'tilt bobo 80; mood bobo cry; sfx cry; mood mimi surprised; mood auntie surprised; wait 500; tilt bobo 0',
+    },
+  },
+  // ── 奶奶家 ──
+  'grandma.greet': {
+    set: 'grandma', cast: 'bobo 330; grandma 120',
+    open: 'walk bobo 280; mood grandma happy; hop grandma; look grandma bobo; look bobo grandma',
+    pics: { greet_shoes: 'bobo:happy shoes', run_in: 'bobo steps', silent: 'bobo tv' },
+    then: {
+      greet_shoes: 'mood bobo happy; say bobo 奶奶好！; put shoes 316 f 34; walk bobo 190; hearts grandma; hop grandma 2',
+      run_in: 'walk bobo 40 700; emit steps bobo 5; mood grandma surprised; look grandma bobo',
+      silent: 'put tv 40 180 56; walk bobo 70 900; look bobo 40; mood grandma sad; look grandma bobo; wait 400',
+    },
+  },
+  'grandma.candy_thanks': {
+    set: 'grandma', cast: 'bobo 110; grandma 240',
+    open: 'mood grandma happy; put candy 212 190 36 c; to c 176 196; look bobo c; mood bobo surprised',
+    pics: { thanks: 'bobo:happy candy heart', grab: 'hand candy', more: 'candy candy bobo' },
+    then: {
+      thanks: 'hold c bobo; mood bobo happy; say bobo 謝謝奶奶！; hop grandma 2; hearts grandma',
+      grab: 'walk bobo 145 200; hold c bobo; sfx whoosh; walk bobo 60 400; mood grandma surprised; shake grandma; mood grandma sad',
+      more: 'hop bobo 3; emit candy bobo 4; sfx grumble; mood grandma sad; look grandma bobo; wait 400',
+    },
+  },
+  'grandma.summer_zongzi': {
+    set: 'grandma', cast: 'bobo 100; grandma 260',
+    open: 'mood grandma happy; put zongzi 232 190 48 z; to z 180 196; emit sweat grandma 2; look bobo z',
+    pics: { thanks: 'bobo:happy zongzi heart', yuck: 'bobo:angry zongzi', throw: 'zongzi bin' },
+    then: {
+      thanks: 'hold z bobo; mood bobo happy; say bobo 謝謝奶奶，辛苦了！; hearts grandma; hop grandma 2; emit zongzi bobo 1',
+      yuck: 'mood bobo angry; shake bobo; mood grandma sad; look grandma z; sfx droop; wait 400',
+      throw: 'put bin 40 f 60 b; to z 40 170 500; to z 40 220 200; del z; mood grandma cry; sfx droop; mood bobo surprised; look bobo grandma',
+    },
+  },
+  'grandma.autumn_bbq': {
+    set: 'yard', cast: 'bobo 120; papa 310',
+    open: 'put grill 225 f 90 g; put flame 225 186 34 f; shake f; emit flame g 2; look bobo g; mood papa happy',
+    pics: { wait: 'bobo:happy papa clock', touch: 'hand grill', run: 'bobo steps grill' },
+    then: {
+      wait: 'walk bobo 70; look bobo papa; wait 500; put chicken 226 180 40 c; to c 110 196 900; hold c bobo; mood bobo happy; hop papa; hearts bobo',
+      touch: 'walk bobo 155; put stop 180 90 64; mood papa scared; sfx startle; shake f; walk bobo 90 300; mood bobo scared',
+      run: 'walk bobo 170 300; put stop 180 90 64; mood papa scared; sfx startle; shake f; walk bobo 80 400; mood bobo scared',
+    },
+  },
+  'grandma.autumn_mooncake': {
+    set: 'grandma', cast: 'bobo 90; grandma 200; mama 300',
+    open: 'mood grandma happy; put mooncake 176 190 44 c; to c 134 196; look bobo c',
+    pics: { share: 'mooncake grandma bobo:happy', all_mine: 'bobo mooncake mooncake', hide: 'mooncake backpack' },
+    then: {
+      share: 'say bobo 謝謝！大家一起吃。; put mooncake 134 196 30 d; to d 176 196; put mooncake 134 196 30 e; to e 274 196; mood bobo happy; mood mama happy; hop grandma; hop mama; hearts grandma',
+      all_mine: 'hold c bobo; emit mooncake bobo 4; mood mama sad; mood grandma surprised; look mama bobo; look grandma bobo; mood bobo surprised',
+      hide: 'put backpack 60 226 46 p; to c 60 220; del c; mood grandma surprised; mood mama sad; look bobo grandma; mood bobo surprised',
+    },
+  },
+  'grandma.winter_red_envelope': {
+    set: 'grandma', cast: 'bobo 110; grandma 240',
+    open: 'mood grandma happy; put redenvelope 212 186 44 r; to r 170 194; look bobo r; emit spark bobo 3',
+    pics: { thanks: 'bobo:happy redenvelope heart', open: 'redenvelope coin', ask_more: 'redenvelope redenvelope bobo' },
+    then: {
+      thanks: 'hold r bobo; mood bobo happy; say bobo 謝謝奶奶，新年快樂！; hop grandma 2; hearts grandma; emit star bobo 4',
+      open: 'emit coin bobo 6; sfx found; mood grandma surprised; look grandma r; wait 300; mood grandma sad',
+      ask_more: 'hop bobo 3; emit redenvelope bobo 3; mood grandma surprised; wait 300; mood grandma sad',
+    },
+  },
+  'grandma.winter_reunion_dinner': {
+    set: 'grandma', cast: 'bobo 60; papa 310; grandma 250',
+    open: 'put table 160 f 130 t; put bowl 130 180 38 b; put chicken 170 176 42 c; put bowl 206 180 36 d; mood grandma happy; look bobo c',
+    pics: { wait_elders: 'grandma:happy bobo clock', grab_first: 'hand chicken', stand: 'bobo chair' },
+    then: {
+      wait_elders: 'look bobo grandma; wait 500; to c 226 184 500; mood grandma happy; hop grandma; mood bobo happy; emit bowl bobo 2; hop papa; hearts grandma',
+      grab_first: 'walk bobo 85 200; hold c bobo; sfx whoosh; mood grandma surprised; mood papa surprised; look papa bobo; mood bobo surprised',
+      stand: 'put chair 64 f 60; to bobo 64 218 300; shake bobo; tilt bobo 18; mood grandma scared; mood papa scared; sfx startle; tilt bobo 0',
+    },
+  },
+  // ── 餐廳 ──
+  'restaurant.wait_seat': {
+    set: 'restaurant', cast: 'bobo 60; mama 110; clerk 310',
+    open: 'put waitsign 170 f 84 s; look bobo s; mood clerk happy; think bobo bowl',
+    pics: { wait_host: 'waitsign mama bobo', run_in: 'bobo steps', play_door: 'bobo ball' },
+    then: {
+      wait_host: 'wait 500; walk clerk 220; say clerk 請跟我來！; mood bobo happy; walk clerk 312; &walk mama 232; walk bobo 155; hearts clerk',
+      run_in: 'walk bobo 270 700; mood clerk surprised; shake s; mood mama surprised; look clerk bobo; mood bobo surprised',
+      play_door: 'walk bobo 150 300; walk bobo 30 300; walk bobo 150 300; shake s; tilt s 30; sfx startle; mood mama surprised; mood clerk surprised',
+    },
+  },
+  'restaurant.sit_properly': {
+    set: 'restaurant', cast: 'bobo 80; mama 290; clerk 400',
+    open: 'put chair 70 f 70 h; put table 180 f 120 t; walk clerk 330; put bowl 300 170 40 b; to b 160 182 600; walk clerk 420; look bobo b',
+    pics: { sit_nicely: 'bobo:happy chair bowl', under_table: 'table bobo', stand_chair: 'chair bobo:scared' },
+    then: {
+      sit_nicely: 'to bobo 86 236 400; mood bobo happy; emit bowl bobo 2; mood mama happy; hearts mama',
+      under_table: 'size bobo 0.5; walk bobo 175 500; shake t; mood mama surprised; look mama bobo; to b 160 240 300; sfx startle',
+      stand_chair: 'to bobo 72 212 300; shake bobo; tilt bobo 22; mood bobo scared; mood mama scared; walk mama 240 300; sfx startle; tilt bobo 0',
+    },
+  },
+  'restaurant.quiet_voice': {
+    set: 'restaurant', cast: 'bobo 70; mama 230; auntie 330',
+    open: 'put table 150 f 110; put bowl 150 182 38 b; mood bobo happy; think bobo star; look bobo mama',
+    pics: { soft_voice: 'quiet bobo:happy', shout: 'shout', bang_bowl: 'spoon bowl bang' },
+    then: {
+      soft_voice: 'look bobo mama; emit note bobo 2; sfx soft; mood mama happy; hop mama; mood auntie happy; hearts mama',
+      shout: 'emit bang bobo 6; sfx startle; mood auntie scared; shake auntie; mood mama surprised; look auntie bobo; mood bobo surprised',
+      bang_bowl: 'put spoon 118 176 38 s; shake s; sfx drum; shake b; emit bang b 5; mood auntie pain; shake auntie; mood mama surprised',
+    },
+  },
+  'restaurant.wait_parents': {
+    set: 'restaurant', cast: 'bobo 60; mama 230; papa 310',
+    open: 'put table 150 f 110; put plate 120 184 36 a; put bowl 180 180 36 b; emit bowl mama 1; look bobo a; mood bobo happy',
+    pics: { wait_family: 'bobo:happy chair clock', leave_alone: 'bobo steps', run_around: 'bobo steps bang' },
+    then: {
+      wait_family: 'put book 90 196 40 k; hold k bobo; look bobo k; emit bowl mama 2; wait 500; mood mama happy; mood papa happy; hop papa; hearts bobo',
+      leave_alone: 'walk bobo -40 800; mood mama scared; mood papa scared; look mama 0; sfx startle; wait 500',
+      run_around: 'add clerk -30 calm; walk bobo 30 300; walk clerk 60 500; put bang 50 150 54; sfx startle; mood clerk scared; mood bobo scared; mood mama surprised',
+    },
+  },
+  'restaurant.lost': {
+    set: 'mall', cast: 'bobo 120; mama 200; clerk 300',
+    open: 'look bobo 60; mood bobo happy; emit star bobo 2; walk mama 420 900; look bobo 200; mood bobo surprised; wait 300; mood bobo scared; think bobo mama',
+    pics: { ask_staff: 'bobo clerk', go_with_stranger: 'bobo stranger', run_cry: 'bobo:cry steps' },
+    then: {
+      ask_staff: 'look bobo clerk; say bobo 請幫我找媽媽！; mood clerk happy; walk clerk 260; think clerk mama; walk mama 48 900; mood mama happy; mood bobo happy; hearts mama',
+      go_with_stranger: 'add stranger -40 calm; walk stranger 50; look bobo stranger; put stop 180 90 64; sfx startle; mood clerk scared; walk clerk 190 500; mood bobo scared',
+      run_cry: 'mood bobo cry; sfx cry; walk bobo 30 500; walk bobo 200 600; walk bobo 60 500; think bobo mama; mood clerk surprised; look clerk bobo',
+    },
+  },
+  // ── 診所 ──
+  'clinic.elevator': {
+    set: 'elevator', cast: 'bobo 120; mama 60',
+    open: 'put panel 300 150 54 p; sfx found; shake p; look bobo p',
+    pics: { hold_hand: 'mama:happy bobo:happy', press_all: 'panel hand', jump: 'bobo steps bang' },
+    then: {
+      hold_hand: 'walk bobo 102; look bobo mama; hearts mama; &walk mama 160; walk bobo 210; look mama p; sfx found; mood bobo happy; hop bobo',
+      press_all: 'walk bobo 262; emit star p 6; sfx music; shake p; mood mama surprised; look mama p; emit clock p 2; mood bobo surprised',
+      jump: 'walk bobo 180; hop bobo 3; quake; mood bobo scared; mood mama scared; walk mama 130 300; sfx startle',
+    },
+  },
+  'clinic.mask': {
+    set: 'clinic', cast: 'bobo 80; mama 40; kiki 230 pain; mimi 290 pain',
+    open: 'shake kiki; emit germ kiki 3; shake mimi; emit germ mimi 2; look bobo kiki; mood bobo surprised',
+    pics: { wear_mask: 'bobo mask soap', touch_all: 'hand germ toybear', no_mask: 'bobo:angry mask' },
+    then: {
+      wear_mask: 'put mask 80 218 46 m; hold m bobo; put soap 120 190 40 s; emit suds bobo 6; del s; mood bobo calm; mood mama happy; hop mama; hearts bobo',
+      touch_all: 'put toybear 170 f 48 t; walk bobo 135; put germ 160 200 24 g; hold g bobo; shake g; mood bobo pain; mood mama surprised',
+      no_mask: 'put mask 110 190 44 m; mood bobo angry; to m 150 244 300; emit germ kiki 5; mood bobo pain; mood mama surprised',
+    },
+  },
+  'clinic.wait_turn': {
+    set: 'clinic', cast: 'bobo 70; mama 30; kiki 180; mimi 230',
+    open: 'put ticket 180 120 64 t; to kiki 180 232 10; to mimi 230 232 10; look bobo t; think bobo clock',
+    pics: { wait_quiet: 'bobo:happy book', cut_line: 'bobo steps doctor', whine: 'bobo:angry shout' },
+    then: {
+      wait_quiet: 'to bobo 131 232 500; put book 131 206 40 k; hold k bobo; wait 600; shake t; sfx found; mood mama happy; mood bobo happy; hearts bobo',
+      cut_line: 'walk bobo 320 700; mood kiki surprised; mood mimi angry; sfx grumble; mood mama surprised; look mama bobo; mood bobo surprised',
+      whine: 'mood bobo angry; emit bang bobo 5; sfx startle; mood kiki pain; mood mimi pain; shake mimi; mood mama surprised',
+    },
+  },
+  'clinic.brave_shot': {
+    set: 'clinic', cast: 'bobo 110; mama 50; doctor 280',
+    open: 'mood doctor happy; put syringe 205 232 44 s; walk doctor 268; mood bobo scared; shake bobo; look bobo s',
+    pics: { brave: 'bobo:calm syringe', run_away: 'bobo:scared steps', kick: 'bobo:angry bang' },
+    then: {
+      brave: 'walk mama 44; mood bobo calm; emit bubble bobo 5; wait 500; to s 150 200 500; mood bobo surprised; wait 200; del s; put bandage 124 210 28 b; hold b bobo; mood bobo happy; hop bobo; mood doctor happy; hearts bobo',
+      run_away: 'walk bobo -40 700; mood doctor surprised; mood mama surprised; look mama 0; wait 400',
+      kick: 'shake bobo; emit bang bobo 4; to s 280 120 300; sfx startle; mood doctor scared; mood mama surprised; mood bobo surprised',
+    },
+  },
+  'clinic.thanks': {
+    set: 'clinic', cast: 'bobo 130; mama 60; doctor 250',
+    open: 'mood doctor happy; say doctor 你好棒！; look bobo doctor',
+    pics: { thank_doctor: 'bobo:happy hand doctor', grab_candy: 'hand candy star', walk_off: 'bobo steps' },
+    then: {
+      thank_doctor: 'mood bobo happy; say bobo 謝謝醫生，再見！; hop doctor 2; hearts doctor; mood mama happy',
+      grab_candy: 'walk bobo 190 300; emit candy bobo 4; hop bobo 2; mood doctor surprised; mood mama surprised; look mama bobo',
+      walk_off: 'look bobo 0; walk bobo -40 900; mood doctor surprised; wait 300; mood doctor sad',
+    },
+  },
+};
