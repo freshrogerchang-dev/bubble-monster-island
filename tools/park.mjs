@@ -3,12 +3,13 @@ import { chromium } from 'playwright-core';
 import { mkdirSync, readFileSync } from 'node:fs';
 const url = process.argv[2] ?? 'http://127.0.0.1:4190/', only = process.argv[3]?.split(','), KEY = 'bubble-monster-island';
 mkdirSync('.cache/park', { recursive: true });
-const ALL = JSON.parse(readFileSync('src/data/scenarios.json', 'utf8')), IDS = ['play.ask_join', 'play.said_no', 'play.turn'];
+const ALL = JSON.parse(readFileSync('src/data/scenarios.json', 'utf8')), FIRST = ['play.ask_join', 'play.said_no', 'play.turn'], SECOND = ['play.alone', 'play.stop', 'play.i_say_no'];
 const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio', '--enable-unsafe-swiftshader'] });
-async function open(vp, speed) {
+async function open(vp, speed, seen = []) {
   const ctx = await b.newContext({ viewport: vp, hasTouch: true }), p = await ctx.newPage(), errors = [];
   p.setDefaultTimeout(20000); p.on('pageerror', (e) => errors.push(e.message));
   p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|swiftshader|GL Driver/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
+  if (seen.length) await p.addInitScript(([k, ids]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ town: Object.fromEntries(ids.map((i) => [i, 1])) })); }, [KEY, seen]);
   await p.goto(`${url}?speed=${speed}`); await p.locator('.go').dispatchEvent('click');
   for (let k = 0; k < 20 && !(await p.locator('.town').count()); k++) { await p.locator('.townbtn').dispatchEvent('click'); await p.waitForTimeout(150); }
   await p.locator('.place[data-id="park3d"]').dispatchEvent('click');
@@ -17,8 +18,8 @@ async function open(vp, speed) {
   return { ctx, p, errors, st, until, saved: () => p.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '{}'), KEY) };
 }
 /** 玩完三段。wrong：先選不合適的；alt：選第二個合適的做法 */
-async function story(name, vp, { wrong = true, alt = false } = {}) {
-  const h = await open(vp, 6), { p, until } = h, shot = (n) => process.env.SHOTS && p.screenshot({ path: `.cache/park/${name}-${n}.png` });
+async function story(name, vp, { wrong = true, alt = false, again = false } = {}) {
+  const IDS = again ? SECOND : FIRST, h = await open(vp, 6, again ? FIRST : []), { p, until } = h, shot = (n) => process.env.SHOTS && p.screenshot({ path: `.cache/park/${name}-${n}.png` });
   for (const [i, id] of IDS.entries()) {
     const sc = ALL.find((x) => x.id === id), ok = sc.choices.filter((c) => c.ok), bad = sc.choices.filter((c) => !c.ok);
     await until((x) => x?.phase === 'roam' && x.done === i, `${id} 出現`); await p.waitForTimeout(500); await shot(`${i}a`);
@@ -52,6 +53,9 @@ const tests = {
   wide: () => story('wide', { width: 844, height: 390 }, { wrong: false, alt: true }),
   small: () => story('small', { width: 360, height: 640 }, { wrong: false }),
   tablet: () => story('tablet', { width: 1024, height: 768 }, { wrong: false }),
+  phone2: () => story('phone2', { width: 390, height: 844 }, { again: true }), // 第二次來，換三段新的
+  wide2: () => story('wide2', { width: 844, height: 390 }, { wrong: false, alt: true, again: true }),
+  small2: () => story('small2', { width: 360, height: 640 }, { wrong: false, again: true }),
   start: async () => { // 開始畫面直接進 3D
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await ctx.newPage(), h = { ctx, p, errors: [] }; await p.goto(`${url}?speed=6`); await p.locator('.go3d').dispatchEvent('click'); await p.waitForFunction(() => window.__park()?.phase === 'roam', null, { timeout: 15000 }); await leave(h); return h;
   },

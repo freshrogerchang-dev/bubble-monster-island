@@ -8,7 +8,8 @@ import { PROPS } from '../src/art/props';
 import { ICONS, MOODS, SCENERY, SPECIES, TOWNSFOLK } from '../src/art/svg';
 import { parseSave, freshSave, recordTown } from '../src/core/save';
 import { childTexts } from '../src/data/texts';
-import { filmOf, nextAt, openAt, parseFilm, SCENARIOS, seasonOf } from '../src/data/town';
+import { filmOf, nextAt, openAt, parseFilm, scenarioById, SCENARIOS, seasonOf } from '../src/data/town';
+import { MEETINGS, meetingsFor } from '../src/park3d/shows';
 import voice from '../src/data/voice.json';
 import zhuyin from '../src/data/zhuyin.json';
 import { zy } from '../src/ui/zy';
@@ -46,8 +47,8 @@ function rehearse(src: string, cast: Set<string>, props: Set<string>): string[] 
 }
 
 describe('小鎮情境題', () => {
-  it('71 題，每題至少一個合適做法，每個選項都有圖卡和短片', () => {
-    expect(SCENARIOS).toHaveLength(71);
+  it('83 題，每題至少一個合適做法，每個選項都有圖卡和短片', () => {
+    expect(SCENARIOS).toHaveLength(83);
     expect(Object.keys(_F).sort()).toEqual(SCENARIOS.map((s) => s.id).sort());
     for (const s of SCENARIOS) {
       const f = filmOf(s);
@@ -128,5 +129,16 @@ describe('注音與語音', () => {
       expect(all.has(t), t).toBe(true);
       expect(v[1]).toBeGreaterThan(300);
     }
+  });
+});
+
+describe('立體公園', () => {
+  it('第一次演前三段，看過以後換新的三段', () => {
+    const ids = (seen: Record<string, number>): string[] => meetingsFor(seen).map((m) => m.id);
+    expect(ids({})).toEqual(['play.ask_join', 'play.said_no', 'play.turn']);
+    expect(ids({ 'play.ask_join': 1, 'play.said_no': 1, 'play.turn': 1 })).toEqual(['play.alone', 'play.stop', 'play.i_say_no']);
+  });
+  it('每一段的選項都有演出', () => {
+    for (const m of MEETINGS) expect(Object.keys(m.then).sort()).toEqual(scenarioById(m.id)?.choices.map((c) => c.id).sort());
   });
 });

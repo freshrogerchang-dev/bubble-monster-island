@@ -12,7 +12,7 @@ import { filmOf, scenarioById } from '../data/town';
 import type { Ui } from '../ui/Ui';
 import { Actor } from './actor';
 import { Clock } from './clock';
-import { MEETINGS } from './shows';
+import { meetingsFor } from './shows';
 import type { Meeting, Show, ToyId, Who } from './shows';
 import { buildPark, Marker, RADIUS } from './world';
 
@@ -139,7 +139,7 @@ export class Park {
     this.now = { x: 0, z: 1.4, dist: this.distance(6.4), talk: 0 };
     this.aim();
     let first = true;
-    for (const m of MEETINGS) {
+    for (const m of meetingsFor(this.save.town)) {
       await this.goTo(m, first);
       first = false;
       await this.meet(m);
