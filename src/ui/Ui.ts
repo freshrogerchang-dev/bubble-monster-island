@@ -4,7 +4,7 @@ import { cardPic } from '../art/pics';
 import { averageLevel, startLevel } from '../core/cueLadder';
 import type { SaveData } from '../core/save';
 import { EVENTS, KINDS } from '../data/events';
-import { FEELINGS, NEEDS, sentence } from '../data/lines';
+import { FEELINGS, NEEDS, PARK, sentence } from '../data/lines';
 import type { FeelingId, NeedId } from '../data/lines';
 import { buildingSvg } from '../art/places';
 import { PLACES, SCENARIOS } from '../data/town';
@@ -125,10 +125,12 @@ export class Ui {
   /** 字太多時把字幕和選項一起縮小，直到放得下 */
   private fit(): void {
     const q = this.quizBox();
+    const pad = getComputedStyle(q);
+    const room = q.clientHeight - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom);
     for (let k = 1; k >= 0.6; k -= 0.05) {
       q.style.setProperty('--fit', k.toFixed(2));
       const used = [...q.children].reduce((sum, x) => sum + (x as HTMLElement).offsetHeight + 9, 0);
-      if (used <= q.clientHeight) return;
+      if (used <= room) return;
     }
   }
   private quizBox(): HTMLElement {
@@ -167,15 +169,18 @@ export class Ui {
   }
 
   /** 角色說話的泡泡，x、y 是頭頂的螢幕位置 */
-  bubble(text: string, x: number, y: number): () => void {
+  bubble(text: string, x: number, y: number): (() => void) & { to: (x: number, y: number) => void } {
     const b = el('div', 'speech', zy(text));
     this.root.append(b);
-    const w = b.offsetWidth;
-    const left = Math.max(8, Math.min(window.innerWidth - w - 8, x - w / 2));
-    b.style.left = `${left}px`;
-    b.style.top = `${Math.max(6, y - b.offsetHeight - 12)}px`;
-    b.style.setProperty('--tail', `${Math.max(18, Math.min(w - 18, x - left))}px`);
-    return () => b.remove();
+    const [w, h] = [b.offsetWidth, b.offsetHeight];
+    const to = (px: number, py: number): void => {
+      const left = Math.max(8, Math.min(window.innerWidth - w - 8, px - w / 2));
+      b.style.left = `${left}px`;
+      b.style.top = `${Math.max(6, py - h - 12)}px`;
+      b.style.setProperty('--tail', `${Math.max(18, Math.min(w - 18, px - left))}px`);
+    };
+    to(x, y);
+    return Object.assign(() => b.remove(), { to });
   }
 
   /** 小鎮地圖：選一個地方。看過幾題，屋頂下就亮幾顆星。 */
@@ -191,6 +196,9 @@ export class Ui {
         b.dataset['id'] = p.id;
         g.append(b);
       }
+      const park = button('place', PARK.name, `${buildingSvg('#8fc3ec', '#d7efc9', 'dino')}${zy(PARK.name)}<span class="cube">3D</span>`, () => { onPeek(PARK.name); done('park3d'); });
+      park.dataset['id'] = 'park3d';
+      g.prepend(park);
       box.append(g, button('round back', '回到島上', '<svg viewBox="0 0 100 100"><path d="M28 28L72 72M72 28L28 72"/></svg>', () => done(null)));
     });
   }

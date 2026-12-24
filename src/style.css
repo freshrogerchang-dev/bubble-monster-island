@@ -75,7 +75,7 @@ button:focus-visible { outline: 4px solid #3b6fa0; outline-offset: 3px; }
 
 .townbtn { position: absolute; left: calc(8px + env(safe-area-inset-left)); top: calc(104px + env(safe-area-inset-top)); width: 88px; height: 88px; padding: 6px; border-radius: 28px; background: #e6f6da; border: 4px solid var(--ink); z-index: 3; }
 .town { background: linear-gradient(#cfeaf6, #d7efc9 45%, #bfe3ac); }
-.streets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: min(100%, 560px); max-height: calc(100% - 100px); }
+.streets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: min(100%, 560px); max-height: calc(100% - 100px); }
 .place { display: flex; flex-direction: column; align-items: center; min-height: 96px; } .place:active { transform: translateY(4px) scale(.97); }
 .place > svg { width: min(27vw, 15vh, 150px); height: auto; } .place .zy { font-size: 20px; background: #fffdf6; border-radius: 12px; padding: 1px 4px 1px 9px; margin-top: -4px; }
 .stars { display: flex; gap: 2px; margin-top: 3px; } .stars i { width: 9px; height: 9px; border-radius: 50%; background: #fff; border: 2px solid #b98a5e; } .stars .on { background: #ffc93c; }
@@ -97,13 +97,22 @@ button:focus-visible { outline: 4px solid #3b6fa0; outline-offset: 3px; }
 .tvpick .grid { overflow-y: auto; touch-action: pan-y; max-height: calc(100% - 110px); padding: 4px 4px 10px; }
 @media (max-height: 700px) and (orientation: portrait) { .caption { font-size: calc(20px * var(--fit, 1)); } .quiz { gap: 4px; } .options { gap: 7px; } .option { font-size: calc(18px * var(--fit, 1)); } .option .pic { flex-basis: calc(50px * var(--fit, 1)); } }
 
-@media (max-width: 380px) { .place .zy { font-size: 17px; } }
+/* 立體公園 */
+.park-canvas { position: fixed; inset: 0; z-index: 1; display: block; touch-action: none; }
+.park #game { visibility: hidden; } .park .townbtn { display: none; }
+.parkexit { position: absolute; z-index: 3; left: calc(8px + env(safe-area-inset-left)); top: calc(104px + env(safe-area-inset-top)); width: 72px; height: 72px; padding: 14px; } .parkexit.hint { animation: nudge 1s ease-in-out infinite alternate; }
+.park .quiz { background: var(--cream); border-radius: 26px 26px 0 0; top: var(--stage-bottom); bottom: 0; padding: 10px 8px calc(8px + env(safe-area-inset-bottom)); }
+.place { position: relative; } .place > svg { flex: none; } .place[data-id='park3d'] .zy { font-size: 16px; white-space: nowrap; }
+.cube { position: absolute; top: 2px; right: 6px; transform: rotate(8deg); border: 3px solid var(--ink); padding: 2px 8px; border-radius: 8px; background: #ffc93c; font-size: 16px; font-weight: 800; line-height: 18px; }
+@media (max-width: 380px) { .place .zy { font-size: 17px; } .place[data-id='park3d'] .zy { font-size: 14px; } }
 @media (orientation: landscape) {
+  .parkexit { left: calc(104px + env(safe-area-inset-left)); top: calc(8px + env(safe-area-inset-top)); }
   .townbtn { left: calc(104px + env(safe-area-inset-left)); top: calc(8px + env(safe-area-inset-top)); }
   .streets { grid-template-columns: repeat(6, 1fr); width: min(96%, 1080px); } .place > svg { width: min(13vw, 26vh, 170px); }
   .quiz { left: calc(var(--stage-right) + 8px); top: 54px; right: env(safe-area-inset-right); padding: 0 8px 0 4px; justify-content: center; }
   .caption { font-size: calc(clamp(17px, 2.4vw, 28px) * var(--fit, 1)); } .horn { width: 30px; height: 30px; }
   .option { min-height: 60px; font-size: calc(clamp(16px, 2vw, 24px) * var(--fit, 1)); } .option .pic { flex-basis: calc(clamp(56px, 8vw, 100px) * var(--fit, 1)); }
+  .park .quiz { left: var(--stage-right); top: 0; padding: 8px 10px; border-radius: 26px 0 0 26px; } .park .caption { padding-right: 46px; }
   .cards { flex-direction: column; justify-content: center; left: auto; right: calc(10px + env(safe-area-inset-right)); top: 52px; bottom: 10px; width: 23vw; align-items: center; gap: 8px; --card: min(21vw, 26vh, 170px); }
   .strip.floating { left: 41%; }
   .board { display: grid; grid-template: auto auto / auto auto; justify-content: center; align-content: center; gap: 10px 26px; --card: min(14vw, 31vh, 150px); }
@@ -112,3 +121,4 @@ button:focus-visible { outline: 4px solid #3b6fa0; outline-offset: 3px; }
   .night { flex-direction: row; gap: 40px; } .sleeper { width: 34vh; } .mission { width: 50vh; }
 }
 @media (prefers-reduced-motion: reduce) { .go, .mission, .card.hint { animation: none; } }
+@media (orientation: landscape) and (max-height: 430px) { .park .quiz { gap: 6px; } .park .options { gap: 7px; } .park .option { min-height: 50px; } }

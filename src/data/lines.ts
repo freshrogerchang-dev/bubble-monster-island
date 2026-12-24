@@ -20,6 +20,11 @@ export const LINES = {
 } as const;
 export type LineId = keyof typeof LINES;
 
+/** 立體公園的旁白 */
+export const PARK = {
+  name: '立體公園', go: '點亮亮的圈，我就走過去！', next: '那邊有朋友，去看看！', dance: '大家一起跳舞！', count: '點點看，數一數牠有幾顆球！',
+} as const;
+
 export const FEELINGS = [
   { id: 'happy', word: '開心' }, { id: 'sad', word: '難過' }, { id: 'angry', word: '生氣' },
   { id: 'scared', word: '害怕' }, { id: 'tired', word: '累了' }, { id: 'pain', word: '不舒服' },

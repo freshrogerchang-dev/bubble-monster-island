@@ -7,6 +7,7 @@ import { eventById } from './data/events';
 import { scenarioById } from './data/town';
 import { IslandScene } from './scenes/IslandScene';
 import type { Services } from './scenes/IslandScene';
+import type { Park } from './park3d/Park';
 import { Ui } from './ui/Ui';
 
 const params = new URLSearchParams(location.search);
@@ -25,11 +26,21 @@ const size = (): [number, number] => [Math.round(window.innerWidth * dpr()), Mat
 
 const scene = new IslandScene();
 let talking = false;
+let park: Park | null = null;
 const ui: Ui = new Ui(
   uiRoot, speed, (t) => audio.say(t),
   () => {
     if (talking || ui.modal) return;
     talking = true;
+    if (park) { // 公園看到面板打開就會自己暫停
+      void ui.talk().then(async (said) => {
+        talking = false;
+        scene.heard(said);
+        if (said.need === 'stop') park?.close();
+        if (said.need === 'rest') { audio.line('breathe'); await ui.rest(); }
+      });
+      return;
+    }
     scene.scene.pause(); // 孩子說話時，島上的事都等一下
     void ui.talk().then((said) => { talking = false; scene.scene.resume(); scene.respond(said); });
   },
@@ -39,6 +50,20 @@ const ui: Ui = new Ui(
     ui.parent(save, () => { showText(); audio.applyVolume(); writeSave(save); }, () => { Object.assign(save, freshSave()); writeSave(save); location.reload(); });
   },
 );
+
+/** 3D 的程式和模型比較大，第一次進公園才載入。回傳演完幾段。 */
+async function openPark(): Promise<number> {
+  try {
+    const { Park } = await import('./park3d/Park');
+    park = new Park(uiRoot, ui, audio, save, speed);
+    await park.open();
+    return park.done;
+  } catch (error) {
+    console.error('[park]', error); // 裝置不支援 3D 時回到小鎮
+    document.body.classList.remove('park');
+    return 0;
+  } finally { park = null; }
+}
 
 const showText = (): void => { document.body.classList.toggle('no-text', !save.settings.zhuyin); };
 showText();
@@ -53,7 +78,7 @@ const game = new Phaser.Game({
   input: { activePointers: 2 },
   banner: false,
 });
-game.registry.set('services', { audio, ui, save, speed } satisfies Services);
+game.registry.set('services', { audio, ui, save, speed, park: openPark } satisfies Services);
 
 window.addEventListener('resize', () => {
   const [nw, nh] = size();
@@ -79,5 +104,6 @@ boot().catch((error: unknown) => {
   document.body.classList.add('failed');
 });
 
-declare global { interface Window { __island?: () => Record<string, unknown> } }
+declare global { interface Window { __island?: () => Record<string, unknown>; __park?: () => Record<string, unknown> | null } }
 window.__island = () => scene.inspect();
+window.__park = () => park?.inspect() ?? null;

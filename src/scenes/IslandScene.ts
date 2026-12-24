@@ -33,6 +33,8 @@ export interface Services {
   readonly ui: Ui;
   readonly save: SaveData;
   readonly speed: number;
+  /** 打開立體公園，回傳演完幾段 */
+  readonly park: () => Promise<number>;
 }
 interface Jelly { value: number; readonly img: Phaser.GameObjects.Image; home: Point; lastTap: number }
 interface Bubble { readonly box: Phaser.GameObjects.Container; readonly value: number; readonly sway: number; readonly top: number; t: number }
@@ -835,6 +837,13 @@ export class IslandScene extends Phaser.Scene {
           return { id: p.id, total: list.length, done: list.filter((s) => save.town[s.id]).length };
         }), (name) => audio.say(name));
         if (!place) break;
+        if (place === 'park3d') {
+          this.scene.pause();
+          this.doneToday += await this.sv.park();
+          this.scene.resume();
+          if (this.doneToday >= save.settings.eventsPerDay) break;
+          continue;
+        }
         next = nextAt(open(place), save.town, this.townLast);
         if (!next) break;
       }
@@ -976,12 +985,17 @@ export class IslandScene extends Phaser.Scene {
 
   // ───────────── 我要說 ─────────────
   /** 孩子說出需求後，遊戲真的照做 */
-  respond(said: Said): void {
+  /** 記下孩子說的話；「小聲一點」立刻照做 */
+  heard(said: Said): void {
     const { audio, save } = this.sv;
-    const { u } = this.lay;
     for (const k of [said.feeling, said.need]) if (k) save.said[k] = (save.said[k] ?? 0) + 1;
     if (said.need === 'quiet') { save.settings.volume = Math.max(0.1, save.settings.volume * 0.55); audio.applyVolume(); }
     writeSave(save);
+  }
+  respond(said: Said): void {
+    const { audio } = this.sv;
+    const { u } = this.lay;
+    this.heard(said);
     if (said.need === 'stop') {
       this.townNow = null;
       this.closeStage();
