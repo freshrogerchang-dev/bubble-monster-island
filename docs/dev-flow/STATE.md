@@ -71,7 +71,7 @@
 2. 新情境的錄音要等 ElevenLabs 免費額度：這個月已用完，2027-01-23 重新開始計算。要更早加新情境，先問使用者。
    - 新句子的錄法：用 ElevenLabs（免費方案，非商業，要寫出處）的 Eleven v4、聲音 ErikaZ（`P8J2nPqu63YHpuwiyZv8`）。句子之間放 ` …… `（前後各一個空格；沒有空格時停頓太短），錄成一長串，再用 `tools/cut.mjs` 切開，用 `tools/voice.mjs import` 匯入。
    - 免費額度每月 10,000 點。一次只送 1 到 2 批，送太多會忙線。
-   - 備案：開源的 BreezyVoice（Apache 2.0，台灣國語）。已試錄 3 句，字都正確；等使用者聽過再決定。沒有顯示卡，14 秒的聲音要約 9 分鐘。做法在本機 `projects/voice-lab/README.md`。
+   - 備案：開源的 BreezyVoice（Apache 2.0，台灣國語）。使用者 2026-12-24 同意當備案。語速和停頓已調成和 ErikaZ 相近。沒有顯示卡，每句要約 1 分鐘。做法在本機 `projects/voice-lab/README.md`。
 3. 3D 立體公園沒有在真的手機測過流暢度。打開公園時才執行 three.js；離線快取會先在背景下載（gzip 168 KB，模型 0.9 MB）。
 4. 電腦很忙時，瀏覽器檢查可能失敗（`page.goto` 逾時、`math` 沒有拆開）。先單獨重跑失敗的項目。`tools/check.mjs <網址> 1/2` 和 `2/2` 可以同時跑。
 5. 「環境覺察」的五種類型是 agent 的解讀，使用者沒有逐項確認。
