@@ -31,7 +31,7 @@
 | 版面：5 種螢幕尺寸，字最多的 2 題 | 完成且已驗證 | `tools/check.mjs` 的 `fit-*` |
 | 島上有事時，小鎮按鈕一按就開 | 完成且已驗證 | `town-interrupt-*` |
 | 注音 | 完成但未驗證 | 每個國字都有注音（單元測試、`text`）；沒有人逐句校對 |
-| 台灣口音錄音 275 句 | 完成但未驗證 | 檔案對照已測試；沒有人逐句聽過 |
+| 台灣口音錄音 530 句 | 完成但未驗證 | 檔案對照已測試；沒有人逐句聽過 |
 | 聲音與語音 | 完成但未驗證 | 自動檢查是靜音執行，沒有人聽過 |
 | 自動換新版 | 完成且已驗證 | `tools/update.mjs`：開始畫面自動換新，玩到一半不打斷 |
 | 離線 PWA | 完成且已驗證 | 桌面 Chrome 斷網後重新載入成功；手機未驗證 |
@@ -67,10 +67,10 @@
 
 ## 未決問題
 1. 真實錄音（狗叫、敲門）未加入。原因：2026-12-24 Wikimedia Commons 搜尋持續回報忙線。目前用合成音。
-2. 580 句中有 305 句沒有錄音，目前用裝置語音。開源候選是 BlueMagpie-TTS V2（Apache 2.0，https://huggingface.co/OpenFormosa/BlueMagpie-TTS-v2 ）。
-   - 狀態：被阻擋。使用者要先登入 Hugging Face 並同意條款。試聽網址：https://tts.openformosa.com/ 。
-   - 官方只測過 Linux。這台電腦需要 WSL 或另外確認。
-   - BreezyVoice 是備案，可以用爸媽的聲音當參考。
+2. 580 句中有 50 句沒有錄音（「一起玩」第 185–234 句：從「丟東西會受傷」到「四號說『你跑好慢！』」）。目前用裝置語音。
+   - 做法：用 ElevenLabs（免費方案，非商業，要寫出處）的 Eleven v4、聲音 ErikaZ（`P8J2nPqu63YHpuwiyZv8`）。句子之間放 `[pause]`，錄成一長串，再用 `tools/cut.mjs` 切開，用 `tools/voice.mjs import` 匯入。
+   - 狀態：被阻擋。2026-12-24 免費方案忙線，第五批沒有開始。約需 970 點。
+   - 舊的 271 句是另一個聲音（Gemini TTS）。開源候選 BlueMagpie-TTS V2 不再是必要項目。
 3. 3D 立體公園沒有在真的手機測過流暢度。打開公園時才執行 three.js；離線快取會先在背景下載（gzip 168 KB，模型 0.9 MB）。
 4. 「環境覺察」的五種類型是 agent 的解讀，使用者沒有逐項確認。
 
@@ -88,7 +88,7 @@
 1. 大人在 Google AI Studio 撤銷舊遊戲用的 Gemini 金鑰。先確認其他專案沒有使用同一把。細節在 `docs/private/keys.md`。
 2. 大人用手機打開 https://freshrogerchang-dev.github.io/bubble-monster-island/ 。
 3. 大人確認聲音、語音、注音和音量。
-4. 大人在 https://tts.openformosa.com/ 試聽。若喜歡，登入 Hugging Face 並同意 BlueMagpie-TTS V2 的條款。
+4. 錄完「一起玩」剩下的 50 句。做法在「未決問題」第 2 項。
 5. 孩子試玩 1 次。在 `docs/private/playtest.md` 記錄：是否要求再玩、停在哪裡、哪裡卡住、哪個聲音不舒服。
 6. 依紀錄決定第四批：安全訊號（聽到車聲先停）、忙碌中覺察、數字 6–10。
 

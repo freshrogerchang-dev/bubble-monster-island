@@ -1,7 +1,7 @@
 import { LINES } from '../data/lines';
 import type { LineId } from '../data/lines';
 import type { Settings } from '../core/save';
-import voiceTable from '../data/voice.json';
+import { clipsFor } from './clips';
 
 /**
  * 聲音：真實錄音（src/assets/sfx/<名稱>.mp3）優先，沒有就用合成音。
@@ -14,7 +14,6 @@ const twUrls = import.meta.glob<string>('../assets/voice-tw/*.m4a', { eager: tru
 const byName = (urls: Record<string, string>): Map<string, string> =>
   new Map(Object.entries(urls).map(([p, u]) => [(p.split('/').pop() ?? '').replace(/\.\w+$/, ''), u]));
 const TW_FILES = byName(twUrls);
-const TW = voiceTable as unknown as Readonly<Record<string, readonly [string, number]>>;
 export type Speaker = 'narrator' | 'kid' | 'grown';
 const SFX_FILES = byName(sfxUrls);
 const VOICE_FILES = byName(voiceUrls);
@@ -183,7 +182,7 @@ export class IslandAudio {
 
   line(id: LineId): void {
     const file = VOICE_FILES.get(id);
-    if (file) this.playVoice(file, LINES[id], 'narrator');
+    if (file) this.playVoice([file], LINES[id], 'narrator');
     else this.speak(LINES[id]);
   }
 
@@ -196,8 +195,10 @@ export class IslandAudio {
   /** 先載好等一下要說的話，說的時候才不會慢半拍 */
   prepare(texts: readonly string[]): void {
     for (const t of texts) {
-      const url = TW_FILES.get(TW[t]?.[0] ?? '');
-      if (url) void this.voice(url);
+      for (const c of clipsFor(t)) {
+        const url = TW_FILES.get(c.id);
+        if (url) void this.voice(url);
+      }
     }
   }
 
@@ -207,14 +208,15 @@ export class IslandAudio {
    */
   speak(text: string, who: Speaker = 'narrator'): number {
     if (!text) return 0;
-    const [id, ms] = TW[text] ?? ['', 0];
-    const url = TW_FILES.get(id);
+    const clips = clipsFor(text);
+    const urls = clips.map((c) => TW_FILES.get(c.id) ?? '');
+    const recorded = urls.length > 0 && urls.every(Boolean);
     const s = this.settings();
     if (s.voice && s.volume > 0) {
-      if (url) this.playVoice(url, text, who);
+      if (recorded) this.playVoice(urls, text, who);
       else this.device(text, who);
     }
-    return url ? ms + 150 : 350 + [...text].length * 235;
+    return recorded ? clips.reduce((sum, c) => sum + c.ms, 0) + 150 : 350 + [...text].length * 235;
   }
 
   private voice(url: string): Promise<AudioBuffer | null> {
@@ -228,18 +230,25 @@ export class IslandAudio {
     return job;
   }
 
-  private playVoice(url: string, text: string, who: Speaker): void {
+  /** 一段接一段播；中途有新的話就停 */
+  private playVoice(urls: readonly string[], text: string, who: Speaker): void {
     if (!this.settings().voice) return;
     this.hush();
     const turn = this.voiceTurn;
-    void this.voice(url).then((buf) => {
+    void Promise.all(urls.map((u) => this.voice(u))).then((bufs) => {
       if (turn !== this.voiceTurn) return;
-      if (!buf || !this.ctx || !this.master) { this.device(text, who); return; }
-      const src = this.ctx.createBufferSource();
-      src.buffer = buf;
-      src.connect(this.master);
-      src.start();
-      this.voiceSrc = src;
+      const next = (i: number): void => {
+        const buf = bufs[i];
+        if (!buf || !this.ctx || !this.master || turn !== this.voiceTurn) return;
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(this.master);
+        src.onended = () => next(i + 1);
+        src.start();
+        this.voiceSrc = src;
+      };
+      if (!this.ctx || !this.master || bufs.some((b) => !b)) this.device(text, who);
+      else next(0);
     });
   }
 
