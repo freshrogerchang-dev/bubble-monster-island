@@ -1,0 +1,7 @@
+node_modules
+dist
+*.log
+.env*
+.cache
+# 孩子的試玩紀錄只留在本機，不公開
+docs/private
