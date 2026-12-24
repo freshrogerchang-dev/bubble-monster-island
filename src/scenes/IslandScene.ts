@@ -829,13 +829,15 @@ export class IslandScene extends Phaser.Scene {
     this.busy = true;
     audio.play('pop');
     let next = first ? scenarioById(first) : undefined;
+    let straight = first === 'park3d';
     for (;;) {
       if (!next) {
         const open = (place: string): readonly Scenario[] => openAt(place, seasonOf(new Date().getMonth() + 1), save.settings.allSeasons);
-        const place = await ui.town(PLACES.map((p) => {
+        const place = straight ? 'park3d' : await ui.town(PLACES.map((p) => {
           const list = open(p.id);
           return { id: p.id, total: list.length, done: list.filter((s) => save.town[s.id]).length };
         }), (name) => audio.say(name));
+        straight = false;
         if (!place) break;
         if (place === 'park3d') {
           this.scene.pause();

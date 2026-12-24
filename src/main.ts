@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { version } from '../package.json';
 import './style.css';
 import { buildTextures } from './art/textures';
 import { IslandAudio } from './audio/audio';
@@ -9,6 +10,7 @@ import { IslandScene } from './scenes/IslandScene';
 import type { Services } from './scenes/IslandScene';
 import type { Park } from './park3d/Park';
 import { Ui } from './ui/Ui';
+import { keepFresh } from './update';
 
 const params = new URLSearchParams(location.search);
 /** ?speed=8 加速、?event=bark 指定第一個事件：檢查用，平常不會出現 */
@@ -61,6 +63,7 @@ async function openPark(): Promise<number> {
   } catch (error) {
     console.error('[park]', error); // 裝置不支援 3D 時回到小鎮
     document.body.classList.remove('park');
+    await ui.notice('這台裝置現在打不開 3D。請大人重新整理頁面，或更新瀏覽器再試一次。');
     return 0;
   } finally { park = null; }
 }
@@ -93,11 +96,14 @@ async function boot(): Promise<void> {
   performance.mark('art');
   game.scene.add('island', scene, true);
   document.body.classList.add('ready');
-  await ui.start();
+  const freeze = keepFresh();
+  const go = await ui.start(version);
+  freeze();
   audio.unlock();
   audio.play('yay');
   scene.begin(firstEvent);
-  if (firstTown) void scene.openTown(firstTown);
+  if (go === 'park3d') void scene.openTown('park3d');
+  else if (firstTown) void scene.openTown(firstTown);
 }
 boot().catch((error: unknown) => {
   console.error('[boot]', error);

@@ -52,6 +52,12 @@ const tests = {
   wide: () => story('wide', { width: 844, height: 390 }, { wrong: false, alt: true }),
   small: () => story('small', { width: 360, height: 640 }, { wrong: false }),
   tablet: () => story('tablet', { width: 1024, height: 768 }, { wrong: false }),
+  start: async () => { // 開始畫面直接進 3D
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await ctx.newPage(), h = { ctx, p, errors: [] }; await p.goto(`${url}?speed=6`); await p.locator('.go3d').dispatchEvent('click'); await p.waitForFunction(() => window.__park()?.phase === 'roam', null, { timeout: 15000 }); await leave(h); return h;
+  },
+  fail: async () => { // 3D 打不開時要說明，不能默默回到地圖
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }), p = await ctx.newPage(), h = { ctx, p, errors: [] }; await p.route('**/*.glb', (r) => r.abort()); await p.goto(`${url}?speed=6`); await p.locator('.go3d').dispatchEvent('click'); await p.locator('.notice').waitFor({ timeout: 12000 }); await p.locator('.notice .back').dispatchEvent('click'); await p.locator('.town').waitFor({ timeout: 6000 }); if (await p.locator('.park-canvas, .parkexit').count()) throw new Error('公園沒有收乾淨'); return h;
+  },
   idle: async () => { const h = await open({ width: 390, height: 844 }, 16); await h.until((x) => x?.done >= 1, '完全不操作也會演完一段', 40000); await leave(h); return h; },
   talk: async () => { // 公園裡隨時可以說「停下來」；打開面板時公園會等
     const h = await open({ width: 390, height: 844 }, 4); await h.until((x) => x?.phase === 'roam', '開始'); await h.p.locator('.talk').dispatchEvent('click'); await h.p.locator('.board').waitFor();

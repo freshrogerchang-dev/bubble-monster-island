@@ -77,7 +77,7 @@ export class Park {
         this.last = performance.now();
         this.renderer.setAnimationLoop((t: number) => this.frame(t));
         return this.story();
-      }).catch((e: unknown) => { this.close(); reject(e instanceof Error ? e : new Error(String(e))); });
+      }).catch((e: unknown) => { this.finish = () => undefined; this.close(); reject(e instanceof Error ? e : new Error(String(e))); });
     });
   }
 

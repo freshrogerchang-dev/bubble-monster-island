@@ -77,10 +77,21 @@ export class Ui {
     return { box, close: () => { box.remove(); this.modal = this.root.querySelector('.panel') !== null; } };
   }
 
-  start(): Promise<void> {
+  /** 開始畫面：大圓是島，下面直接進立體公園。角落的版本號給大人看是不是新版。 */
+  start(version: string): Promise<'island' | 'park3d'> {
     return new Promise((resolve) => {
       const { box, close } = this.panel('start');
-      box.append(button('go', '開始玩', `<span class="hero">${critterSvg('bobo', 'happy')}</span><span class="play"><svg viewBox="0 0 100 100"><path d="M34 22V78L80 50Z"/></svg></span>`, () => { close(); resolve(); }));
+      box.append(button('go', '開始玩', `<span class="hero">${critterSvg('bobo', 'happy')}</span><span class="play"><svg viewBox="0 0 100 100"><path d="M34 22V78L80 50Z"/></svg></span>`, () => { close(); resolve('island'); }));
+      const park = button('go3d', PARK.name, `<span class="pic">${critterSvg('ball3', 'happy')}</span>${zy(PARK.name)}<span class="cube">3D</span>`, () => { close(); resolve('park3d'); });
+      box.append(park, el('div', 'version', version));
+    });
+  }
+
+  /** 給大人看的說明，按叉叉關掉 */
+  notice(text: string): Promise<void> {
+    return new Promise((resolve) => {
+      const { box, close } = this.panel('notice');
+      box.append(el('p', '', text), button('round back', '關掉', '<svg viewBox="0 0 100 100"><path d="M28 28L72 72M72 28L28 72"/></svg>', () => { close(); resolve(); }));
     });
   }
 

@@ -122,3 +122,9 @@ button:focus-visible { outline: 4px solid #3b6fa0; outline-offset: 3px; }
 }
 @media (prefers-reduced-motion: reduce) { .go, .mission, .card.hint { animation: none; } }
 @media (orientation: landscape) and (max-height: 430px) { .park .quiz { gap: 6px; } .park .options { gap: 7px; } .park .option { min-height: 50px; } }
+/* 開始畫面的 3D 入口 */
+.go3d { position: relative; display: flex; align-items: center; gap: 8px; margin-top: 26px; padding: 6px 22px 6px 12px; min-height: 88px; background: #fffdf6; border: 5px solid var(--ink); border-radius: 30px; box-shadow: 0 6px 0 #d9b98c; font-size: 28px; }
+.go3d:active { transform: translateY(4px); box-shadow: none; } .go3d .pic { width: 84px; } .go3d .cube { top: -16px; right: -12px; font-size: 20px; line-height: 24px; }
+.version { position: absolute; right: calc(12px + env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom)); font-size: 13px; color: var(--ink); opacity: .6; }
+.notice p { max-width: 460px; padding: 0 24px; font-size: 21px; line-height: 1.7; text-align: center; }
+@media (orientation: landscape) { .start { flex-direction: row; gap: 36px; } .go3d { margin-top: 0; } }
