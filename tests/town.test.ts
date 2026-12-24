@@ -8,7 +8,7 @@ import { PROPS } from '../src/art/props';
 import { ICONS, MOODS, SCENERY, SPECIES, TOWNSFOLK } from '../src/art/svg';
 import { parseSave, freshSave, recordTown } from '../src/core/save';
 import { childTexts } from '../src/data/texts';
-import { filmOf, nextAt, openAt, parseFilm, scenarioById, SCENARIOS, seasonOf } from '../src/data/town';
+import { askFor, feelFilm, filmOf, nextAt, openAt, parseFilm, scenarioById, SCENARIOS, seasonOf, whoFeels } from '../src/data/town';
 import { MEETINGS, meetingsFor } from '../src/park3d/shows';
 import voice from '../src/data/voice.json';
 import zhuyin from '../src/data/zhuyin.json';
@@ -47,8 +47,8 @@ function rehearse(src: string, cast: Set<string>, props: Set<string>): string[] 
 }
 
 describe('小鎮情境題', () => {
-  it('83 題，每題至少一個合適做法，每個選項都有圖卡和短片', () => {
-    expect(SCENARIOS).toHaveLength(83);
+  it('95 題，每題至少一個合適做法，每個選項都有圖卡和短片', () => {
+    expect(SCENARIOS).toHaveLength(95);
     expect(Object.keys(_F).sort()).toEqual(SCENARIOS.map((s) => s.id).sort());
     for (const s of SCENARIOS) {
       const f = filmOf(s);
@@ -140,5 +140,29 @@ describe('立體公園', () => {
   });
   it('每一段的選項都有演出', () => {
     for (const m of MEETINGS) expect(Object.keys(m.then).sort()).toEqual(scenarioById(m.id)?.choices.map((c) => c.id).sort());
+  });
+});
+
+describe('選擇和結果', () => {
+  it('選項出現時先問孩子；題目已經問過就問要選哪一個', () => {
+    const s = (id: string): NonNullable<ReturnType<typeof scenarioById>> => { const x = scenarioById(id); if (!x) throw new Error(id); return x; };
+    expect(askFor(s('newyear.lion'), 0)).toBe('要怎麼辦呢？');
+    expect(askFor(s('newyear.lion'), 1)).toBe('你覺得要選哪一個呢？');
+    expect(askFor(s('crossing.red_light'), 0)).toBe('你覺得要選哪一個呢？');
+  });
+  it('每個不合適的做法都有短片，最後的特寫看得到被影響的人', () => {
+    for (const s of SCENARIOS) {
+      const f = filmOf(s);
+      for (const c of s.choices.filter((x) => !x.ok)) {
+        expect(parseFilm(f.then[c.id] ?? '').length, `${s.id} → ${c.id}`).toBeGreaterThan(4);
+        const mood: Record<string, string> = Object.fromEntries(f.cast.split(';').map((x) => { const [n = '', , m = 'calm'] = x.trim().split(/\s+/); return [n, m]; }));
+        for (const q of [...parseFilm(f.open), ...parseFilm(f.then[c.id] ?? '')]) { if (q.verb === 'mood') mood[q.args[0] ?? ''] = q.args[1] ?? ''; if (q.verb === 'add') mood[q.args[0] ?? ''] ??= 'calm'; }
+        const who = whoFeels(s.retry, mood);
+        expect(Object.keys(mood)).toContain(who);
+        expect(rehearse(feelFilm(who, mood[who] ?? 'calm'), new Set([who]), new Set()), s.id).toEqual([]);
+      }
+    }
+    expect(whoFeels('奶奶有點難過，我們再試一次。', { bobo: 'cry', grandma: 'sad', mama: 'cry' })).toBe('grandma');
+    expect(whoFeels('全身濕答答了，再選一次。', { bobo: 'pain', mama: 'surprised' })).toBe('bobo');
   });
 });

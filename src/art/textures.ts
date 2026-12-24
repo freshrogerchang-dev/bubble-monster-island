@@ -60,12 +60,14 @@ export async function buildFor(game: Phaser.Game, names: Iterable<string>): Prom
   }
   await Promise.all(jobs);
 }
-/** 一次只留一個場景的背景，省記憶體 */
-let lastSet = '';
+/** 只留最近兩個場景的背景，省記憶體。上一個還在淡出，所以不能馬上刪 */
+const sets: string[] = [];
 export async function buildSet(game: Phaser.Game, id: SetId): Promise<string> {
   const key = `set-${id}`;
   await addSvg(game, key, setSvg(id));
-  if (lastSet && lastSet !== key && game.textures.exists(lastSet)) game.textures.remove(lastSet);
-  lastSet = key;
+  const at = sets.indexOf(key);
+  if (at >= 0) sets.splice(at, 1);
+  sets.push(key);
+  if (sets.length > 2) game.textures.remove(sets.shift() as string);
   return key;
 }

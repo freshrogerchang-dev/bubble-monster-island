@@ -1,5 +1,6 @@
 import data from './scenarios.json';
 import { FILMS } from './films';
+import { LINES } from './lines';
 import type { Film } from './films';
 import type { PropId } from '../art/props';
 
@@ -14,6 +15,7 @@ export const SCENARIOS = data as readonly Scenario[];
 
 export interface Place { readonly id: string; readonly name: string; readonly roof: string; readonly wall: string; readonly sign: PropId }
 export const PLACES: readonly Place[] = [
+  { id: 'newyear', name: '過年', roof: '#e4483c', wall: '#fff0d0', sign: 'lantern' },
   { id: 'play', name: '一起玩', roof: '#f5b26b', wall: '#fff3d6', sign: 'dino' },
   { id: 'home', name: '家裡', roof: '#ee9384', wall: '#fbeacb', sign: 'bed' },
   { id: 'grandma', name: '奶奶家', roof: '#b9a3e3', wall: '#f6effb', sign: 'mooncake' },
@@ -27,6 +29,8 @@ export const PLACES: readonly Place[] = [
   { id: 'clinic', name: '診所', roof: '#7cc0a0', wall: '#e4f1f7', sign: 'mask' },
 ];
 export const scenarioById = (id: string): Scenario | undefined => SCENARIOS.find((s) => s.id === id);
+/** 選項出現時先問孩子。題目已經問過「怎麼做呢？」，或是換做法時，就問要選哪一個 */
+export const askFor = (s: Scenario, tries: number): string => (tries > 0 || s.q.endsWith('？') ? LINES.askWhich : LINES.askHow);
 export const filmOf = (s: Scenario): Film => {
   const f = FILMS[s.id];
   if (!f) throw new Error(`沒有短片：${s.id}`);
@@ -55,6 +59,32 @@ export function parseFilm(src: string): Cue[] {
     return { verb, args, wait };
   });
 }
+/** 選了不合適的做法以後，鏡頭要看誰：旁白提到的人，不然就是心情最不好的人 */
+const CALLED: readonly (readonly [string, readonly string[]])[] = [
+  ['奶奶', ['grandma']], ['爸爸', ['papa']], ['媽媽', ['mama']], ['阿姨', ['auntie']], ['店員', ['clerk']], ['服務生', ['clerk']], ['醫生', ['doctor']], ['老師', ['teacher']], ['小安', ['anan']], ['寶寶', ['baby']],
+  ['一號', ['ball1']], ['二號', ['ball2']], ['三號', ['ball3']], ['四號', ['ball4']], ['五號', ['ball5']], ['朋友', ['mimi', 'kiki', 'bobo']], ['同學', ['kiki', 'mimi']],
+];
+const WORST = ['cry', 'pain', 'scared', 'sad', 'angry', 'tired', 'surprised', 'calm', 'happy', 'sleep'];
+export function whoFeels(retry: string, moods: Readonly<Record<string, string>>): string {
+  const worst = (names: readonly string[]): string | undefined => names.filter((n) => n in moods).sort((a, b) => WORST.indexOf(moods[a] ?? '') - WORST.indexOf(moods[b] ?? ''))[0];
+  const said = CALLED.filter(([w]) => retry.includes(w)).sort(([a], [b]) => retry.indexOf(a) - retry.indexOf(b)).map(([, n]) => worst(n.filter((x) => x !== 'bobo'))).find(Boolean);
+  if (said) return said;
+  const other = worst(Object.keys(moods).filter((n) => n !== 'bobo')) ?? 'bobo';
+  // 波波自己受了苦（滑倒、淋濕、肚子痛），就看波波
+  const hurt = /濕|冷得|好熱|身體|肚子|滑倒|跌倒|燙到|牙齒/.test(retry) || (['cry', 'pain', 'tired'].includes(moods['bobo'] ?? '') && worst(['bobo', other]) === 'bobo' && moods[other] !== moods['bobo']);
+  return hurt && 'bobo' in moods ? 'bobo' : other;
+}
+/** 結果的特寫：鏡頭靠近，演出他的心情 */
+export function feelFilm(who: string, mood: string): string {
+  const act: Record<string, string> = {
+    cry: `sfx cry; emit drop ${who} 4; shake ${who}`, sad: `sfx droop; emit drop ${who} 2; shake ${who}`, scared: `shake ${who}; emit sweat ${who} 4`,
+    angry: `sfx grumble; hop ${who}; emit bang ${who} 3`, pain: `shake ${who}; emit bang ${who} 3`, tired: `sfx droop; emit sweat ${who} 3; shake ${who}`,
+  };
+  return `zoom ${who} 1.45; ${act[mood] ?? `mood ${who} surprised; hop ${who}; emit sweat ${who} 2`}; wait 500; wide`;
+}
+/** 特寫會用到、但短片裡不一定有的圖 */
+export const FEEL_ART = ['sweat', 'bang'] as const;
+
 /** 短片用到的所有字，拿來找需要載入哪些角色和道具 */
 export const namesIn = (f: Film): string[] => [f.cast, f.open, ...Object.values(f.then)].join(' ').split(/[\s;]+/);
 /** 角色在短片裡說的話 */

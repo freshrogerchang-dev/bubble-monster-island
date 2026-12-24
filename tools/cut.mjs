@@ -27,7 +27,9 @@ const cut = [M - 1]; for (let i = N; i > 0; i--) cut.unshift(from[i][cut[0]]);
 const list = [], odd = [], used = new Set(cut), pauses = cut.slice(1, -1).map((j) => gaps[j].e - gaps[j].s);
 const inside = gaps.filter((_, j) => !used.has(j)).map((g) => g.e - g.s);
 lines.forEach((t, i) => {
-  const a = Math.max(0, gaps[cut[i]].e - 0.06), z = Math.min(total, gaps[cut[i + 1]].s + 0.14), f = `${out}/${String(i).padStart(3, '0')}.wav`;
+  // 停頓很短時，頭尾都不可以碰到隔壁那一句
+  const [g, h] = [gaps[cut[i]], gaps[cut[i + 1]]];
+  const a = Math.max(0, g.s, g.e - 0.06), z = Math.min(total, h.s + 0.14, Math.max(h.s, h.e - 0.02)), f = `${out}/${String(i).padStart(3, '0')}.wav`;
   execFileSync('ffmpeg', ['-y', '-v', 'error', '-ss', String(a), '-to', String(z), '-i', src, '-af', `afade=t=in:d=0.02,afade=t=out:st=${Math.max(0, z - a - 0.06)}:d=0.06`, f]);
   list.push([t, f]); const r = (z - a - 0.2) / want[i]; if (r > 1.5 || r < 0.65) odd.push(`${i} ${t} ${(z - a).toFixed(2)}s（預估的 ${r.toFixed(2)} 倍）`);
 });

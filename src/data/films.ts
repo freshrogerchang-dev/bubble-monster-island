@@ -26,8 +26,8 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { ask: 'bobo:happy talk', grab: 'hand ball', shout: 'bobo:angry shout' },
     then: {
       ask: 'say bobo 我可以一起玩嗎？; look ball2 bobo; hop ball2; say ball2 好啊，一起玩！; to b 78 236 600; mood bobo happy; hop bobo; to b 199 236 600; hop ball3 2; hearts bobo',
-      grab: 'walk bobo 176 400; hold b bobo; walk bobo 44 500; mood ball2 sad; mood ball3 angry; look ball3 bobo; mood bobo surprised',
-      shout: 'mood bobo angry; emit bang bobo 5; sfx startle; mood ball2 scared; mood ball3 surprised; look ball2 bobo; wait 300',
+      grab: 'walk bobo 176 400; hold b bobo; walk bobo 44 500; mood ball2 sad; mood ball3 angry; look ball3 bobo; mood bobo surprised; think ball2 ball; mood ball2 cry',
+      shout: 'mood bobo angry; emit bang bobo 5; sfx startle; mood ball2 scared; mood ball3 surprised; look ball2 bobo; wait 300; walk ball2 200 400; mood ball2 cry',
     },
   },
   'play.said_no': {
@@ -56,8 +56,8 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { kind: 'bobo:tired talk', push: 'hand ball1:sad', silent: 'bobo:tired steps' },
     then: {
       kind: 'say bobo 我想休息，等一下再玩。; hop ball1; say ball1 好，我等你。; walk ball1 255; mood bobo calm; hearts ball1',
-      push: 'walk bobo 150 250; walk ball1 262 250; sfx startle; mood ball1 cry; drop b; to b 330 236 400; mood bobo surprised',
-      silent: 'look bobo 0; walk bobo -40; mood ball1 surprised; look ball1 0; wait 400; mood ball1 sad',
+      push: 'walk bobo 150 250; walk ball1 262 250; sfx startle; mood ball1 cry; drop b; to b 330 236 400; mood bobo surprised; tilt ball1 60; emit star ball1 4; tilt ball1 0; look ball1 bobo',
+      silent: 'look bobo 0; walk bobo -40; mood ball1 surprised; look ball1 0; wait 400; mood ball1 sad; think ball1 bobo; mood ball1 cry',
     },
   },
   'play.full': {
@@ -76,7 +76,7 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { ask: 'bobo talk toycar', grab: 'hand toycar', hurry: 'bobo:angry clock' },
     then: {
       ask: 'walk bobo 108; say bobo 你玩完換我，好嗎？; look ball3 bobo; say ball3 好！; to c 290 240 500; to c 156 240 600; mood bobo happy; hop bobo 2; hearts ball3',
-      grab: 'walk bobo 140 250; hold c bobo; walk bobo 50 400; mood ball3 cry; look ball3 bobo; mood bobo surprised',
+      grab: 'walk bobo 140 250; hold c bobo; walk bobo 50 400; mood ball3 cry; look ball3 bobo; mood bobo surprised; think ball3 toycar; emit drop ball3 3',
       hurry: 'mood bobo angry; emit clock bobo 4; hop bobo 2; mood ball3 pain; look ball3 bobo; shake ball3; wait 300',
     },
   },
@@ -106,8 +106,8 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { stop: 'stop bobo', more: 'bobo steps ball1:scared', laugh: 'laugh ball1:sad' },
     then: {
       stop: 'mood bobo calm; walk bobo 150; say bobo 你還好嗎？; del s; mood ball1 calm; hop ball1; mood ball1 happy; hearts ball1',
-      more: 'walk bobo 250 300; shake ball1; mood ball1 cry; sfx cry; look ball1 bobo; mood bobo surprised',
-      laugh: 'mood bobo happy; sfx laugh; hop bobo 2; mood ball1 cry; look ball1 360; shake ball1; mood bobo surprised',
+      more: 'walk bobo 250 300; shake ball1; mood ball1 cry; sfx cry; look ball1 bobo; mood bobo surprised; emit drop ball1 3; walk ball1 342 400',
+      laugh: 'mood bobo happy; sfx laugh; hop bobo 2; mood ball1 cry; look ball1 360; shake ball1; mood bobo surprised; emit drop ball1 3',
     },
   },
   'play.mean': {
@@ -117,7 +117,7 @@ export const FILMS: Readonly<Record<string, Film>> = {
     then: {
       say: 'look bobo ball4; mood bobo calm; say bobo 我不喜歡你這樣說。; mood ball4 surprised; wait 300; mood ball4 sad; say ball4 對不起。; mood bobo calm; hop ball4; hearts ball4',
       adult: 'walk bobo 252 700; look teacher bobo; say bobo 老師，請幫我。; mood teacher happy; hop teacher; look ball4 teacher; mood ball4 surprised; hearts teacher',
-      hit: 'walk bobo 180 250; put bang 160 170 50; sfx startle; mood ball4 cry; look teacher bobo; mood teacher surprised; mood bobo surprised',
+      hit: 'walk bobo 180 250; put bang 160 170 50; sfx startle; mood ball4 cry; look teacher bobo; mood teacher surprised; mood bobo surprised; tilt ball4 -40; emit star ball4 4; sfx cry; tilt ball4 0',
     },
   },
   'play.alone': {
@@ -136,7 +136,7 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { ask: 'ball2:happy talk ball3', bump: 'ball2 bang', hold: 'ball2 hand ball3:scared' },
     then: {
       ask: 'say ball2 可以和你合體嗎？; look ball3 ball2; mood ball3 happy; say ball3 好啊！; merge ball2 ball3 ball5; emit star ball5 5; say ball5 我是五號！; hop bobo 2; hearts ball5',
-      bump: 'walk ball2 200 250; put bang 218 170 50; sfx startle; walk ball3 262 250; mood ball3 cry; mood ball2 surprised; look bobo ball3',
+      bump: 'walk ball2 200 250; put bang 218 170 50; sfx startle; walk ball3 262 250; mood ball3 cry; mood ball2 surprised; look bobo ball3; tilt ball3 50; emit star ball3 4; tilt ball3 0',
       hold: 'look ball3 360; walk ball2 200 500; mood ball3 scared; shake ball3; walk ball3 262 300; look ball3 ball2; mood ball2 surprised',
     },
   },
@@ -158,7 +158,7 @@ export const FILMS: Readonly<Record<string, Film>> = {
     then: {
       wait: 'walk bobo 100; put book 136 210 36 k; hold k bobo; emit zzz anan 2; wait 500; mood anan happy; look anan bobo; say anan 你來了！; mood bobo happy; hearts anan',
       soft: 'emit note bobo 1; say bobo 現在可以說話嗎？; mood anan calm; look anan bobo; say anan 可以，謝謝你問我。; mood anan happy; hearts anan',
-      shake: 'walk bobo 222 300; shake anan; sfx startle; mood anan scared; look anan bobo; mood bobo surprised; mood anan sad',
+      shake: 'walk bobo 222 300; shake anan; sfx startle; mood anan scared; look anan bobo; mood bobo surprised; mood anan sad; emit drop anan 2',
     },
   },
   'store.errand': {
@@ -188,8 +188,8 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { umbrella: 'bobo:happy umbrella', run_out: 'bobo:sad sweat', puddle: 'bobo splash' },
     then: {
       umbrella: 'put umbrella 80 120 84 u; hold u bobo; put boots 80 f 40 b; hold b bobo; mood bobo happy; &walk mama 290 1500; walk bobo 230 1500; hop bobo 2',
-      run_out: 'walk bobo 240 700; emit sweat bobo 5; mood bobo sad; shake bobo; look mama bobo; mood mama surprised',
-      puddle: 'put puddle 240 f 80; walk bobo 236 700; hop bobo; sfx whoosh; emit sweat bobo 8; mood bobo sad; shake bobo',
+      run_out: 'walk bobo 240 700; emit sweat bobo 5; mood bobo sad; shake bobo; look mama bobo; mood mama surprised; rain; emit drop bobo 6; emit germ bobo 3; mood bobo pain; shake bobo',
+      puddle: 'put puddle 240 f 80; walk bobo 236 700; hop bobo; sfx whoosh; emit sweat bobo 8; mood bobo sad; shake bobo; emit drop bobo 6; emit germ bobo 3; mood bobo pain',
     },
   },
   'home.autumn_leaves': {
@@ -198,8 +198,8 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { help: 'bobo:happy broom', scatter: 'bobo leaves', tv: 'bobo tv' },
     then: {
       help: 'put broom 90 200 62 c; hold c bobo; walk bobo 130; say bobo 我來幫忙！; mood papa happy; shake l1; del l1; shake l2; del l2; hearts papa',
-      scatter: 'walk bobo 150; hop bobo; emit leaves bobo 6; sfx whoosh; mood papa sad; look papa bobo; mood bobo surprised',
-      tv: 'think bobo tv; walk bobo -40; mood papa tired; emit sweat papa 3; wait 500',
+      scatter: 'walk bobo 150; hop bobo; emit leaves bobo 6; sfx whoosh; mood papa sad; look papa bobo; mood bobo surprised; put leaves 90 f 56 m; put leaves 215 f 56 n; mood papa tired; emit sweat papa 3',
+      tv: 'think bobo tv; walk bobo -40; mood papa tired; emit sweat papa 3; wait 500; put leaves 110 f 56 m; put leaves 215 f 56 n; shake papa',
     },
   },
   'home.winter_coat': {
@@ -208,8 +208,8 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { coat: 'bobo:happy coat scarf', tshirt: 'bobo tshirt', no_shoes: 'bobo steps' },
     then: {
       coat: 'put coat 90 214 62 c; hold c bobo; put scarf 90 186 46 s; hold s bobo; mood bobo happy; &walk mama 310; walk bobo 230; hop bobo 2',
-      tshirt: 'put tshirt 90 214 56 c; hold c bobo; walk bobo 235; mood bobo scared; shake bobo; emit snow bobo 6; mood mama surprised; look mama bobo',
-      no_shoes: 'walk bobo 235; hop bobo 2; mood bobo pain; shake bobo; emit snow bobo 5; mood mama scared; look mama bobo',
+      tshirt: 'put tshirt 90 214 56 c; hold c bobo; walk bobo 235; mood bobo scared; shake bobo; emit snow bobo 6; mood mama surprised; look mama bobo; emit germ bobo 3; mood bobo pain; shake bobo',
+      no_shoes: 'walk bobo 235; hop bobo 2; mood bobo pain; shake bobo; emit snow bobo 5; mood mama scared; look mama bobo; emit germ bobo 3; shake bobo',
     },
   },
   'home.neighbor_greet': {
@@ -218,8 +218,8 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { reply: 'bobo:happy hand', hide: 'mama bobo:scared', turn_away: 'bobo steps' },
     then: {
       reply: 'mood bobo happy; hop bobo; say bobo 阿姨早安！; hop auntie 2; hearts auntie',
-      hide: 'walk bobo 20; mood auntie surprised; look auntie bobo; wait 500; mood auntie sad',
-      turn_away: 'look bobo 0; walk bobo -40; mood auntie surprised; wait 400; mood auntie sad',
+      hide: 'walk bobo 20; mood auntie surprised; look auntie bobo; wait 500; mood auntie sad; think auntie bobo; mood auntie sad',
+      turn_away: 'look bobo 0; walk bobo -40; mood auntie surprised; wait 400; mood auntie sad; think auntie bobo',
     },
   },
   'home.bathroom_slippery': {
@@ -228,8 +228,8 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { slow: 'bobo papa', run: 'bobo steps', jump: 'bobo splash' },
     then: {
       slow: 'walk papa 170; mood bobo calm; walk bobo 130 1400; &walk papa 290 1800; walk bobo 240 1800; mood bobo happy; hop papa; hearts bobo',
-      run: 'walk bobo 150 350; tilt bobo 50; mood bobo scared; sfx startle; walk papa 210 400; mood papa scared; tilt bobo 0',
-      jump: 'hop bobo 2; tilt bobo -45; mood bobo scared; sfx startle; walk papa 160 500; mood papa scared; tilt bobo 0',
+      run: 'walk bobo 150 350; tilt bobo 50; mood bobo scared; sfx startle; walk papa 210 400; mood papa scared; tilt bobo 0; put bang 176 170 46 x; mood bobo pain; emit star bobo 4; del x',
+      jump: 'hop bobo 2; tilt bobo -45; mood bobo scared; sfx startle; walk papa 160 500; mood papa scared; tilt bobo 0; put bang 110 170 46 x; mood bobo pain; emit star bobo 4; del x',
     },
   },
   'home.help_housework': {
@@ -238,7 +238,7 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { take_to_sink: 'bobo:happy dishes', leave_and_play: 'bobo toycar', hide_under_table: 'table dishes' },
     then: {
       take_to_sink: 'walk bobo 130; hold d bobo; walk bobo 235 1400; mood mama happy; say bobo 媽媽，給你！; hold d mama; hearts mama',
-      leave_and_play: 'put toycar 30 f 40 t; walk bobo 50; hop bobo 2; look mama 170; mood mama tired; emit sweat mama 3',
+      leave_and_play: 'put toycar 30 f 40 t; walk bobo 50; hop bobo 2; look mama 170; mood mama tired; emit sweat mama 3; put germ 150 166 26 g; put germ 192 162 26 h; shake g; shake h',
       hide_under_table: 'walk bobo 130; to d 170 238 600; mood mama surprised; look mama 170; mood bobo surprised; look bobo mama',
     },
   },
@@ -249,7 +249,7 @@ export const FILMS: Readonly<Record<string, Film>> = {
     then: {
       follow_picture_list: 'put bottle 110 160 40 x; to x 180 210; del x; sfx pop; put hanky 110 160 40 y; to y 180 210; del y; sfx pop; put notebook 110 160 40 z; to z 180 210; del z; sfx found; mood bobo happy; hop bobo 2; mood mama happy; hearts mama',
       pack_only_toys: 'put toybear 120 160 44 x; to x 180 206; del x; put toycar 120 160 44 y; to y 180 206; del y; shake b; think mama bottle; mood mama surprised; mood bobo surprised',
-      do_it_tomorrow: 'walk bobo 30; mood bobo sleep; emit zzz bobo 3; look mama b; mood mama tired; wait 400',
+      do_it_tomorrow: 'walk bobo 30; mood bobo sleep; emit zzz bobo 3; look mama b; mood mama tired; wait 400; think mama clock; think mama backpack; mood mama surprised',
     },
   },
   'home.bedtime': {
@@ -258,7 +258,7 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { brush_sleep: 'bobo:happy toothbrush bed', more_tv: 'bobo:tired tv', snack_bed: 'cookie bed' },
     then: {
       brush_sleep: 'put toothbrush 120 200 44 t; hold t bobo; emit suds bobo 6; wait 400; del t; mood bobo happy; walk bobo 262; hop bobo; mood bobo sleep; emit zzz bobo 3; hearts mama; mood mama happy',
-      more_tv: 'put tv 180 f 64 v; walk bobo 130; shake v; mood bobo tired; tilt bobo 14; emit zzz bobo 2; mood mama surprised',
+      more_tv: 'put tv 180 f 64 v; walk bobo 130; shake v; mood bobo tired; tilt bobo 14; emit zzz bobo 2; mood mama surprised; put moon 60 60 40 m; think mama clock; mood bobo sleep; mood bobo tired; shake bobo',
       snack_bed: 'walk bobo 250; emit cookie bobo 5; put germ 290 160 44 g; shake g; mood bobo pain; mood mama surprised',
     },
   },
@@ -300,7 +300,7 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { wait_exit: 'mama bobo clock', push_in: 'bobo bang auntie:angry', door: 'bobo stop' },
     then: {
       wait_exit: 'mood mama happy; walk auntie 380 1300; walk kiki 400 900; &walk mama 170; walk bobo 250; mood bobo happy; hop bobo; hearts bobo',
-      push_in: 'walk bobo 195 350; put bang 215 160 56; sfx startle; mood auntie scared; shake auntie; mood kiki surprised; mood bobo surprised',
+      push_in: 'walk bobo 195 350; put bang 215 160 56; sfx startle; mood auntie scared; shake auntie; mood kiki surprised; mood bobo surprised; put bang 262 160 46 x; tilt auntie 24; tilt auntie 0; mood auntie pain',
       door: 'walk bobo 170; mood auntie surprised; walk auntie 215 300; shake auntie; mood kiki tired; emit sweat auntie 3; mood mama surprised',
     },
   },
@@ -310,8 +310,8 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { offer: 'bobo:happy grandma bench', sleep: 'bobo:sleep zzz', bag: 'backpack bench' },
     then: {
       offer: 'to bobo 190 262 600; say bobo 奶奶請坐！; mood grandma happy; to grandma 62 222 1200; hearts grandma; hop bobo',
-      sleep: 'mood bobo sleep; emit zzz bobo 3; look mimi bobo; mood grandma tired; shake grandma; emit sweat grandma 3',
-      bag: 'put backpack 180 196 48 k; mood grandma sad; look grandma k; shake grandma; mood mimi surprised',
+      sleep: 'mood bobo sleep; emit zzz bobo 3; look mimi bobo; mood grandma tired; shake grandma; emit sweat grandma 3; tilt grandma 12; tilt grandma -10; tilt grandma 0; mood grandma pain',
+      bag: 'put backpack 180 196 48 k; mood grandma sad; look grandma k; shake grandma; mood mimi surprised; tilt grandma 12; tilt grandma -10; tilt grandma 0; emit sweat grandma 3; mood grandma tired',
     },
   },
   // ── 商店 ──
@@ -322,7 +322,7 @@ export const FILMS: Readonly<Record<string, Film>> = {
     then: {
       queue_pay: 'walk bobo 150; wait 400; to mimi 400 262 1200; walk bobo 235; put coin 256 176 36 c; to c 296 180; sfx found; say clerk 謝謝！; hearts clerk; mood bobo happy',
       take: 'put backpack 80 226 44 b; hold b bobo; del s; walk bobo 40; mood clerk surprised; put stop 180 90 56; look clerk bobo; mood bobo surprised',
-      eat: 'hop bobo; emit cookie bobo 5; mood clerk surprised; mood mimi surprised; look mimi bobo; wait 400; mood clerk sad',
+      eat: 'hop bobo; emit cookie bobo 5; mood clerk surprised; mood mimi surprised; look mimi bobo; wait 400; mood clerk sad; put stop 200 90 56; look clerk bobo',
     },
   },
   'store.bag_question': {
@@ -332,7 +332,7 @@ export const FILMS: Readonly<Record<string, Film>> = {
     then: {
       no_thanks: 'mood bobo happy; say bobo 不用，謝謝！; hop clerk; del b; hearts clerk; mood mama happy',
       ignore: 'look bobo 0; walk bobo 60; mood clerk surprised; wait 400; mood clerk sad; look mama bobo',
-      shout: 'mood bobo angry; sfx startle; emit bang bobo 4; shake clerk; mood clerk scared; mood mama surprised',
+      shout: 'mood bobo angry; sfx startle; emit bang bobo 4; shake clerk; mood clerk scared; mood mama surprised; emit sweat clerk 3; mood clerk sad',
     },
   },
   'store.change_thanks': {
@@ -341,8 +341,8 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { thanks: 'bobo:happy heart', grab_go: 'bobo steps snack', drop: 'coin steps' },
     then: {
       thanks: 'hold s bobo; del c; mood bobo happy; say bobo 謝謝！; hop clerk; hearts clerk',
-      grab_go: 'hold s bobo; del c; walk bobo 30 700; mood clerk surprised; wait 400; mood clerk sad',
-      drop: 'to c 190 244 400; sfx pop; shake c; mood clerk surprised; look clerk c; wait 300; mood clerk sad',
+      grab_go: 'hold s bobo; del c; walk bobo 30 700; mood clerk surprised; wait 400; mood clerk sad; think clerk bobo',
+      drop: 'to c 190 244 400; sfx pop; shake c; mood clerk surprised; look clerk c; wait 300; mood clerk sad; to c 60 246 700; walk clerk 280 500; emit sweat clerk 2',
     },
   },
   // ── 幼兒園 ──
@@ -362,8 +362,8 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { flush_wash: 'toilet soap', leave: 'bobo steps', play_water: 'sink splash' },
     then: {
       flush_wash: 'shake t; sfx whoosh; emit drop t 3; walk bobo 280; emit suds bobo 7; mood bobo happy; hop bobo; mood teacher happy; hearts bobo',
-      leave: 'walk bobo 90; put germ 110 180 26 g; hold g bobo; mood teacher surprised; look teacher t; shake g; mood bobo surprised',
-      play_water: 'walk bobo 275; emit sweat s 10; sfx whoosh; put puddle 260 f 70; mood teacher surprised; mood bobo surprised',
+      leave: 'walk bobo 90; put germ 110 180 26 g; hold g bobo; mood teacher surprised; look teacher t; shake g; mood bobo surprised; put germ 60 150 26 a; put germ 150 150 26 b; shake a; shake b',
+      play_water: 'walk bobo 275; emit sweat s 10; sfx whoosh; put puddle 260 f 70; mood teacher surprised; mood bobo surprised; walk bobo 250 400; tilt bobo 40; sfx startle; mood bobo pain; emit star bobo 4; tilt bobo 0',
     },
   },
   'kindergarten.friend_crying': {
@@ -413,7 +413,7 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { queue: 'mimi kiki bobo:happy', cut: 'bobo bang mimi:angry', push: 'bobo hand mimi:scared' },
     then: {
       queue: 'walk bobo 75; to mimi 240 150 700; to mimi 335 252 500; &walk mimi 40 1500; walk kiki 170; walk bobo 125; to kiki 240 150 600; to kiki 330 252 500; &walk kiki 100 1500; walk bobo 190; to bobo 240 150 600; mood bobo happy; to bobo 300 252 500; hop bobo 2; hearts bobo',
-      cut: 'to bobo 205 254 600; mood mimi angry; mood kiki sad; sfx grumble; shake mimi; look bobo mimi; mood bobo surprised',
+      cut: 'to bobo 205 254 600; mood mimi angry; mood kiki sad; sfx grumble; shake mimi; look bobo mimi; mood bobo surprised; mood kiki cry; think mimi slide',
       push: 'walk bobo 85; shake kiki; tilt kiki 40; mood kiki cry; sfx cry; mood mimi surprised; mood bobo surprised; tilt kiki 0',
     },
   },
@@ -433,8 +433,8 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { bin: 'wrapper bin', ground: 'wrapper steps', bush: 'wrapper leaf' },
     then: {
       bin: 'walk bobo 230; drop w; to w 290 160 400; to w 290 190 250; del w; sfx found; hop bobo 2; mood bobo happy; emit tulip b 3',
-      ground: 'drop w; to w 150 244 400; sfx pop; emit wrapper bobo 4; mood bobo surprised; look bobo w; wait 500',
-      bush: 'put bush 60 f 90 h; walk bobo 90; drop w; to w 60 226 400; shake h; emit wrapper h 3; mood bobo surprised',
+      ground: 'drop w; to w 150 244 400; sfx pop; emit wrapper bobo 4; mood bobo surprised; look bobo w; wait 500; put wrapper 60 f 34 x; put wrapper 210 f 34 y; put wrapper 250 f 30 z; put germ 200 180 26 g; shake g; mood bobo sad',
+      bush: 'put bush 60 f 90 h; walk bobo 90; drop w; to w 60 226 400; shake h; emit wrapper h 3; mood bobo surprised; put wrapper 130 f 34 x; put wrapper 200 f 34 y; put germ 160 180 26 g; shake g; mood bobo sad',
     },
   },
   'park.spring_flowers': {
@@ -443,7 +443,7 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { look: 'eye tulip', pick: 'hand tulip', stomp: 'steps tulip' },
     then: {
       look: 'walk bobo 130; look bobo a; emit heart bobo 4; shake a; shake b; walk mimi 290; mood mimi happy; hop mimi; hearts bobo',
-      pick: 'walk bobo 140; hold a bobo; sfx droop; tilt a 90; mood mimi sad; look mimi a; mood bobo surprised',
+      pick: 'walk bobo 140; hold a bobo; sfx droop; tilt a 90; mood mimi sad; look mimi a; mood bobo surprised; to a 110 238 400; swap a leaf; mood mimi cry',
       stomp: 'walk bobo 210; tilt a 80; tilt b 80; tilt c 80; sfx droop; mood mimi cry; mood bobo surprised',
     },
   },
@@ -453,7 +453,7 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { watch: 'eye butterfly', grab: 'hand butterfly', chase: 'bobo steps butterfly' },
     then: {
       watch: 'mood bobo calm; look bobo f; to f 120 130 900; mood bobo happy; hearts bobo; to f 200 90 700',
-      grab: 'put hand 150 180 40 h; to h 186 172 300; sfx startle; to f 400 40 600; del h; mood bobo sad; look bobo 360',
+      grab: 'put hand 150 180 40 h; to h 186 172 300; sfx startle; to f 400 40 600; del h; mood bobo sad; look bobo 360; think bobo butterfly',
       chase: 'to f 300 100 500; walk bobo 260 600; to f 400 40 500; sfx whoosh; mood bobo sad; emit sweat bobo 3',
     },
   },
@@ -463,8 +463,8 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { hat: 'bobo:happy hat sunscreen', nothing: 'bobo sun', coat: 'coat sun' },
     then: {
       hat: 'put hat 120 160 62 h; hold h bobo; put sunscreen 90 190 36 c; shake c; del c; mood bobo happy; walk bobo 240; hop bobo 2; hearts mama; mood mama happy',
-      nothing: 'walk bobo 240; emit sweat bobo 7; mood bobo tired; tilt bobo 12; mood mama surprised; look mama bobo',
-      coat: 'put coat 120 212 60 c; hold c bobo; walk bobo 230; emit sweat bobo 9; mood bobo tired; tilt bobo 14; mood mama surprised',
+      nothing: 'walk bobo 240; emit sweat bobo 7; mood bobo tired; tilt bobo 12; mood mama surprised; look mama bobo; shake s; tilt bobo 30; emit star bobo 4; mood bobo pain; tilt bobo 0',
+      coat: 'put coat 120 212 60 c; hold c bobo; walk bobo 230; emit sweat bobo 9; mood bobo tired; tilt bobo 14; mood mama surprised; shake s; tilt bobo 30; emit star bobo 4; mood bobo pain; tilt bobo 0',
     },
   },
   'park.summer_water': {
@@ -473,7 +473,7 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { water: 'bobo:happy water', soda: 'soda', keep: 'bobo:tired steps' },
     then: {
       water: 'put bench 80 f 80; walk bobo 90; put water 122 196 38 w; hold w bobo; emit drop bobo 3; mood bobo happy; walk mimi 170; hop mimi; hearts bobo',
-      soda: 'put soda 184 196 40 a; hold a bobo; emit soda bobo 3; mood bobo pain; shake bobo; mood mimi surprised; look mimi bobo',
+      soda: 'put soda 184 196 40 a; hold a bobo; emit soda bobo 3; mood bobo pain; shake bobo; mood mimi surprised; look mimi bobo; emit bubble bobo 5; emit bang bobo 3; tilt bobo 18; mood bobo tired; tilt bobo 0',
       keep: 'walk bobo 300 500; walk bobo 60 500; emit sweat bobo 8; mood bobo tired; tilt bobo 16; mood mimi surprised; look mimi bobo',
     },
   },
@@ -493,7 +493,7 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { breathe_talk: 'bobo:calm talk', push: 'bobo:angry hand', throw: 'bobo:angry shout bang' },
     then: {
       breathe_talk: 'mood bobo calm; emit bubble bobo 5; wait 600; say bobo 我很生氣，請還給我。; mood kiki sad; walk kiki 190; hold b bobo; mood bobo happy; mood kiki happy; hearts bobo',
-      push: 'walk bobo 220 350; put bang 238 160 50; tilt kiki 50; mood kiki cry; sfx cry; mood bobo surprised; tilt kiki 0',
+      push: 'walk bobo 220 350; put bang 238 160 50; tilt kiki 50; mood kiki cry; sfx cry; mood bobo surprised; tilt kiki 0; emit star kiki 4; emit drop kiki 2',
       throw: 'emit bang bobo 5; sfx startle; shake bobo; mood kiki scared; shake kiki; walk kiki 330',
     },
   },
@@ -504,7 +504,7 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { excuse_me: 'bobo:happy shoes', run_in: 'bobo steps', open_fridge: 'bobo fridge' },
     then: {
       excuse_me: 'del h; mood bobo happy; say bobo 阿姨好，打擾了！; put shoes 316 f 34; hop auntie; hearts auntie; walk bobo 160; hop mimi 2',
-      run_in: 'del h; walk bobo 50 600; emit steps bobo 5; mood auntie surprised; mood mimi surprised; look auntie bobo',
+      run_in: 'del h; walk bobo 50 600; emit steps bobo 5; mood auntie surprised; mood mimi surprised; look auntie bobo; put steps 210 250 26 a; put steps 160 254 26 b; put steps 110 250 26 c; look auntie a; mood auntie sad',
       open_fridge: 'del h; put fridge 44 f 110 f; walk bobo 90 600; shake f; mood auntie surprised; look auntie bobo; mood mimi surprised',
     },
   },
@@ -514,8 +514,8 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { thanks: 'bobo:happy cookie heart', grab_all: 'cookie juice bobo', yuck: 'bobo:angry cookie' },
     then: {
       thanks: 'say bobo 謝謝阿姨！; mood bobo happy; mood mimi happy; hop auntie; emit cookie bobo 3; hearts auntie',
-      grab_all: 'walk bobo 165 400; hold c bobo; hold j bobo; walk bobo 40; mood mimi sad; mood auntie surprised; look mimi bobo',
-      yuck: 'mood bobo angry; shake bobo; sfx grumble; mood auntie sad; look auntie c; mood mimi surprised',
+      grab_all: 'walk bobo 165 400; hold c bobo; hold j bobo; walk bobo 40; mood mimi sad; mood auntie surprised; look mimi bobo; think mimi cookie; mood mimi cry',
+      yuck: 'mood bobo angry; shake bobo; sfx grumble; mood auntie sad; look auntie c; mood mimi surprised; think auntie cookie; emit drop auntie 2',
     },
   },
   'friend.tidy_toys': {
@@ -524,7 +524,7 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { tidy_together: 'bobo mimi toybox', leave_mess: 'bobo tv', take_home: 'toybear backpack' },
     then: {
       tidy_together: '&to a 180 214; to c 180 214; del a; del c; sfx pop; to b 180 210; del b; sfx found; shake k; mood bobo happy; mood mimi happy; hop mimi 2; hop bobo 2; hearts mimi',
-      leave_mess: 'put tv 24 180 50; walk bobo 60; look bobo 0; mood mimi sad; look mimi c; emit sweat mimi 3',
+      leave_mess: 'put tv 24 180 50; walk bobo 60; look bobo 0; mood mimi sad; look mimi c; emit sweat mimi 3; walk mimi 160 500; tilt mimi 40; sfx startle; emit star mimi 4; mood mimi cry; tilt mimi 0',
       take_home: 'walk bobo 110; put backpack 82 226 44 p; hold p bobo; to b 84 210; del b; mood mimi sad; look mimi bobo; mood bobo surprised',
     },
   },
@@ -534,7 +534,7 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { see_you: 'bobo:happy hand', just_leave: 'bobo steps', wont_go: 'bobo:cry stop' },
     then: {
       see_you: 'mood bobo happy; say bobo 謝謝阿姨，掰掰！; hop auntie; hop mimi 2; hearts mimi; walk bobo 300',
-      just_leave: 'walk bobo 400 900; mood mimi sad; mood auntie surprised; wait 500',
+      just_leave: 'walk bobo 400 900; mood mimi sad; mood auntie surprised; wait 500; think mimi bobo; mood mimi cry',
       wont_go: 'tilt bobo 80; mood bobo cry; sfx cry; mood mimi surprised; mood auntie surprised; wait 500; tilt bobo 0',
     },
   },
@@ -545,7 +545,7 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { greet_shoes: 'bobo:happy shoes', run_in: 'bobo steps', silent: 'bobo tv' },
     then: {
       greet_shoes: 'mood bobo happy; say bobo 奶奶好！; put shoes 316 f 34; walk bobo 190; hearts grandma; hop grandma 2',
-      run_in: 'walk bobo 40 700; emit steps bobo 5; mood grandma surprised; look grandma bobo',
+      run_in: 'walk bobo 40 700; emit steps bobo 5; mood grandma surprised; look grandma bobo; put steps 250 252 26 a; put steps 190 256 26 b; put steps 90 252 26 c; look grandma a; mood grandma sad',
       silent: 'put tv 40 180 56; walk bobo 70 900; look bobo 40; mood grandma sad; look grandma bobo; wait 400',
     },
   },
@@ -555,8 +555,8 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { thanks: 'bobo:happy candy heart', grab: 'hand candy', more: 'candy candy bobo' },
     then: {
       thanks: 'hold c bobo; mood bobo happy; say bobo 謝謝奶奶！; hop grandma 2; hearts grandma',
-      grab: 'walk bobo 145 200; hold c bobo; sfx whoosh; walk bobo 60 400; mood grandma surprised; shake grandma; mood grandma sad',
-      more: 'hop bobo 3; emit candy bobo 4; sfx grumble; mood grandma sad; look grandma bobo; wait 400',
+      grab: 'walk bobo 145 200; hold c bobo; sfx whoosh; walk bobo 60 400; mood grandma surprised; shake grandma; mood grandma sad; think grandma candy',
+      more: 'hop bobo 3; emit candy bobo 4; sfx grumble; mood grandma sad; look grandma bobo; wait 400; think grandma bobo; emit drop grandma 2',
     },
   },
   'grandma.summer_zongzi': {
@@ -565,7 +565,7 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { thanks: 'bobo:happy zongzi heart', yuck: 'bobo:angry zongzi', throw: 'zongzi bin' },
     then: {
       thanks: 'hold z bobo; mood bobo happy; say bobo 謝謝奶奶，辛苦了！; hearts grandma; hop grandma 2; emit zongzi bobo 1',
-      yuck: 'mood bobo angry; shake bobo; mood grandma sad; look grandma z; sfx droop; wait 400',
+      yuck: 'mood bobo angry; shake bobo; mood grandma sad; look grandma z; sfx droop; wait 400; think grandma zongzi; emit sweat grandma 3',
       throw: 'put bin 40 f 60 b; to z 40 170 500; to z 40 220 200; del z; mood grandma cry; sfx droop; mood bobo surprised; look bobo grandma',
     },
   },
@@ -585,8 +585,8 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { share: 'mooncake grandma bobo:happy', all_mine: 'bobo mooncake mooncake', hide: 'mooncake backpack' },
     then: {
       share: 'say bobo 謝謝！大家一起吃。; put mooncake 134 196 30 d; to d 176 196; put mooncake 134 196 30 e; to e 274 196; mood bobo happy; mood mama happy; hop grandma; hop mama; hearts grandma',
-      all_mine: 'hold c bobo; emit mooncake bobo 4; mood mama sad; mood grandma surprised; look mama bobo; look grandma bobo; mood bobo surprised',
-      hide: 'put backpack 60 226 46 p; to c 60 220; del c; mood grandma surprised; mood mama sad; look bobo grandma; mood bobo surprised',
+      all_mine: 'hold c bobo; emit mooncake bobo 4; mood mama sad; mood grandma surprised; look mama bobo; look grandma bobo; mood bobo surprised; think mama mooncake; think grandma mooncake; mood grandma sad',
+      hide: 'put backpack 60 226 46 p; to c 60 220; del c; mood grandma surprised; mood mama sad; look bobo grandma; mood bobo surprised; think mama mooncake; think grandma mooncake; mood grandma sad',
     },
   },
   'grandma.winter_red_envelope': {
@@ -595,8 +595,8 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { thanks: 'bobo:happy redenvelope heart', open: 'redenvelope coin', ask_more: 'redenvelope redenvelope bobo' },
     then: {
       thanks: 'hold r bobo; mood bobo happy; say bobo 謝謝奶奶，新年快樂！; hop grandma 2; hearts grandma; emit star bobo 4',
-      open: 'emit coin bobo 6; sfx found; mood grandma surprised; look grandma r; wait 300; mood grandma sad',
-      ask_more: 'hop bobo 3; emit redenvelope bobo 3; mood grandma surprised; wait 300; mood grandma sad',
+      open: 'emit coin bobo 6; sfx found; mood grandma surprised; look grandma r; wait 300; mood grandma sad; to r 170 240 300; emit coin r 5; think grandma bobo',
+      ask_more: 'hop bobo 3; emit redenvelope bobo 3; mood grandma surprised; wait 300; mood grandma sad; think grandma bobo; emit drop grandma 2',
     },
   },
   'grandma.winter_reunion_dinner': {
@@ -605,8 +605,8 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { wait_elders: 'grandma:happy bobo clock', grab_first: 'hand chicken', stand: 'bobo chair' },
     then: {
       wait_elders: 'look bobo grandma; wait 500; to c 226 184 500; mood grandma happy; hop grandma; mood bobo happy; emit bowl bobo 2; hop papa; hearts grandma',
-      grab_first: 'walk bobo 85 200; hold c bobo; sfx whoosh; mood grandma surprised; mood papa surprised; look papa bobo; mood bobo surprised',
-      stand: 'put chair 64 f 60; to bobo 64 218 300; shake bobo; tilt bobo 18; mood grandma scared; mood papa scared; sfx startle; tilt bobo 0',
+      grab_first: 'walk bobo 85 200; hold c bobo; sfx whoosh; mood grandma surprised; mood papa surprised; look papa bobo; mood bobo surprised; shake t; to b 110 244 300; to d 214 244 300; sfx startle; emit bang t 4; mood grandma sad',
+      stand: 'put chair 64 f 60; to bobo 64 218 300; shake bobo; tilt bobo 18; mood grandma scared; mood papa scared; sfx startle; tilt bobo 0; to c 170 244 300; emit bang c 4; mood papa surprised',
     },
   },
   // ── 餐廳 ──
@@ -626,7 +626,7 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { sit_nicely: 'bobo:happy chair bowl', under_table: 'table bobo', stand_chair: 'chair bobo:scared' },
     then: {
       sit_nicely: 'to bobo 86 236 400; mood bobo happy; emit bowl bobo 2; mood mama happy; hearts mama',
-      under_table: 'size bobo 0.5; walk bobo 175 500; shake t; mood mama surprised; look mama bobo; to b 160 240 300; sfx startle',
+      under_table: 'size bobo 0.5; walk bobo 175 500; shake t; mood mama surprised; look mama bobo; to b 160 240 300; sfx startle; emit bang t 4; to b 160 246 250; mood bobo pain',
       stand_chair: 'to bobo 72 212 300; shake bobo; tilt bobo 22; mood bobo scared; mood mama scared; walk mama 240 300; sfx startle; tilt bobo 0',
     },
   },
@@ -636,7 +636,7 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { soft_voice: 'quiet bobo:happy', shout: 'shout', bang_bowl: 'spoon bowl bang' },
     then: {
       soft_voice: 'look bobo mama; emit note bobo 2; sfx soft; mood mama happy; hop mama; mood auntie happy; hearts mama',
-      shout: 'emit bang bobo 6; sfx startle; mood auntie scared; shake auntie; mood mama surprised; look auntie bobo; mood bobo surprised',
+      shout: 'emit bang bobo 6; sfx startle; mood auntie scared; shake auntie; mood mama surprised; look auntie bobo; mood bobo surprised; put bang 330 90 46 x; mood auntie pain; emit sweat auntie 3',
       bang_bowl: 'put spoon 118 176 38 s; shake s; sfx drum; shake b; emit bang b 5; mood auntie pain; shake auntie; mood mama surprised',
     },
   },
@@ -830,7 +830,7 @@ export const FILMS: Readonly<Record<string, Film>> = {
     then: {
       wear_mask: 'put mask 80 218 46 m; hold m bobo; put soap 120 190 40 s; emit suds bobo 6; del s; mood bobo calm; mood mama happy; hop mama; hearts bobo',
       touch_all: 'put toybear 170 f 48 t; walk bobo 135; put germ 160 200 24 g; hold g bobo; shake g; mood bobo pain; mood mama surprised',
-      no_mask: 'put mask 110 190 44 m; mood bobo angry; to m 150 244 300; emit germ kiki 5; mood bobo pain; mood mama surprised',
+      no_mask: 'put mask 110 190 44 m; mood bobo angry; to m 150 244 300; emit germ kiki 5; mood bobo pain; mood mama surprised; emit germ mimi 4; mood bobo pain; shake bobo; emit germ bobo 4',
     },
   },
   'clinic.wait_turn': {
@@ -849,8 +849,8 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { brave: 'bobo:calm syringe', run_away: 'bobo:scared steps', kick: 'bobo:angry bang' },
     then: {
       brave: 'walk mama 44; mood bobo calm; emit bubble bobo 5; wait 500; to s 150 200 500; mood bobo surprised; wait 200; del s; put bandage 124 210 28 b; hold b bobo; mood bobo happy; hop bobo; mood doctor happy; hearts bobo',
-      run_away: 'walk bobo -40 700; mood doctor surprised; mood mama surprised; look mama 0; wait 400',
-      kick: 'shake bobo; emit bang bobo 4; to s 280 120 300; sfx startle; mood doctor scared; mood mama surprised; mood bobo surprised',
+      run_away: 'walk bobo -40 700; mood doctor surprised; mood mama surprised; look mama 0; wait 400; think mama bobo; mood mama scared; walk mama 20 500',
+      kick: 'shake bobo; emit bang bobo 4; to s 280 120 300; sfx startle; mood doctor scared; mood mama surprised; mood bobo surprised; to s 200 230 300; emit bang s 3; mood bobo pain',
     },
   },
   'clinic.thanks': {
@@ -859,8 +859,129 @@ export const FILMS: Readonly<Record<string, Film>> = {
     pics: { thank_doctor: 'bobo:happy hand doctor', grab_candy: 'hand candy star', walk_off: 'bobo steps' },
     then: {
       thank_doctor: 'mood bobo happy; say bobo 謝謝醫生，再見！; hop doctor 2; hearts doctor; mood mama happy',
-      grab_candy: 'walk bobo 190 300; emit candy bobo 4; hop bobo 2; mood doctor surprised; mood mama surprised; look mama bobo',
-      walk_off: 'look bobo 0; walk bobo -40 900; mood doctor surprised; wait 300; mood doctor sad',
+      grab_candy: 'walk bobo 190 300; emit candy bobo 4; hop bobo 2; mood doctor surprised; mood mama surprised; look mama bobo; think doctor bobo; mood doctor sad',
+      walk_off: 'look bobo 0; walk bobo -40 900; mood doctor surprised; wait 300; mood doctor sad; think doctor bobo',
+    },
+  },
+  // ── 過年 ──
+  'newyear.firecracker': {
+    set: 'yard', cast: 'bobo 130; mama 60',
+    open: 'put firecracker 290 150 90 k; sfx drum; emit bang k 5; shake k; look bobo k; mood bobo scared; shake bobo',
+    pics: { ears: 'bobo:scared ear hand', inside: 'bobo talk cottage', run: 'bobo steps firecracker' },
+    then: {
+      ears: 'put hand 100 180 28 a; put hand 160 180 28 b; hold a bobo; hold b bobo; walk bobo 108; look mama bobo; mood mama happy; emit bang k 3; mood bobo calm; hearts mama',
+      inside: 'look bobo mama; say bobo 太大聲了，我想進去。; look mama bobo; mood mama happy; &walk mama -50 1500; walk bobo -10 1500; hearts mama; wait 300',
+      run: 'walk bobo 200 350; put stop 236 90 60; mood mama scared; sfx startle; walk mama 160 300; mood bobo surprised; emit bang k 4; look bobo mama',
+    },
+  },
+  'newyear.lion': {
+    set: 'street', cast: 'bobo 120; mama 56',
+    open: 'put lion 400 170 110 k; sfx drum; to k 290 160 900; to k 280 176 200; sfx drum; to k 270 156 200; mood bobo scared; look bobo k',
+    pics: { far: 'bobo:happy eye lion', say: 'bobo:scared talk mama', pull: 'hand lion' },
+    then: {
+      far: 'walk bobo 84 700; look bobo k; to k 290 176 250; to k 280 156 250; sfx drum; mood bobo calm; to k 290 172 250; mood bobo happy; hop bobo; hearts mama',
+      say: 'look bobo mama; say bobo 我有點怕。; look mama bobo; mood mama happy; say mama 我陪你。; walk bobo 92; to k 300 160 300; mood bobo calm; hearts mama',
+      pull: 'walk bobo 214 350; put hand 236 176 34 h; shake k; tilt k 28; to k 290 200 300; emit bang k 4; sfx startle; mood mama surprised; mood bobo surprised; look bobo mama',
+    },
+  },
+  'newyear.guests': {
+    set: 'newyear', cast: 'bobo 80; mama 150; auntie 232 happy; papa 316 happy',
+    open: 'emit talk auntie 3; emit laugh papa 3; sfx laugh; emit talk auntie 2; look bobo auntie; mood bobo tired; shake bobo',
+    pics: { room: 'bobo:tired talk bed', quiet: 'bobo:happy book', scream: 'bobo:angry shout' },
+    then: {
+      room: 'look bobo mama; say bobo 我想去房間休息。; look mama bobo; mood mama happy; say mama 好，我陪你去。; &walk mama -40 1500; walk bobo -50 1300; hearts mama; wait 200',
+      quiet: 'walk bobo 42; put book 80 f 44 k; look bobo k; mood bobo calm; emit star bobo 3; mood bobo happy; look mama bobo; mood mama happy; hearts mama',
+      scream: 'mood bobo angry; emit bang bobo 5; sfx startle; mood auntie surprised; mood papa surprised; mood mama surprised; look auntie bobo; look mama bobo; wait 300; emit sweat auntie 3; think mama talk',
+    },
+  },
+  'newyear.greet': {
+    set: 'newyear', cast: 'bobo 110; auntie 300 happy',
+    open: 'put tv 40 f 66 v; look bobo v; walk auntie 220 900; look auntie bobo; hop auntie; say auntie 新年快樂！; look bobo auntie',
+    pics: { say: 'bobo:happy talk lantern', wave: 'bobo:happy hand', tv: 'bobo tv' },
+    then: {
+      say: 'mood bobo happy; hop bobo; say bobo 新年快樂！; hop auntie 2; hearts auntie; emit star bobo 3',
+      wave: 'mood bobo happy; put hand 150 170 34 h; shake h; hop auntie; put hand 184 160 34 g; shake g; hearts auntie',
+      tv: 'look bobo v; emit note v 3; wait 400; mood auntie surprised; think auntie bobo; mood auntie sad; wait 300; emit drop auntie 2',
+    },
+  },
+  'newyear.pinch': {
+    set: 'newyear', cast: 'bobo 112; mama 42; auntie 304 happy',
+    open: 'walk auntie 214 1000; look auntie bobo; hearts auntie; put hand 168 160 32 h; to h 156 168 300; mood bobo scared; shake bobo',
+    pics: { say: 'bobo talk stop', back: 'bobo steps', hit: 'bobo:angry bang' },
+    then: {
+      say: 'say bobo 請不要捏我的臉。; del h; mood auntie surprised; wait 200; walk auntie 240 600; mood auntie happy; say auntie 好，沒關係。; mood bobo calm; hearts auntie',
+      back: 'walk bobo 82; shake bobo; del h; mood auntie surprised; wait 200; walk auntie 244 600; mood auntie happy; hop auntie; look mama bobo; mood mama happy; mood bobo calm; hearts mama',
+      hit: 'mood bobo angry; walk bobo 136 200; emit bang h 4; sfx startle; to h 250 200 200; mood auntie pain; mood mama surprised; look mama bobo; mood bobo surprised; emit drop auntie 2; think auntie heart',
+    },
+  },
+  'newyear.candy': {
+    set: 'newyear', cast: 'bobo 84; grandma 280 happy',
+    open: 'put table 180 f 120 t; put candybox 180 178 62 k; look bobo k; think bobo candy; hop bobo',
+    pics: { ask: 'bobo talk candy', one: 'bobo:happy candy', grab: 'hand candybox' },
+    then: {
+      ask: 'look bobo grandma; say bobo 我可以吃一個嗎？; look grandma bobo; hop grandma; say grandma 可以啊！; put candy 180 160 26 c; to c 112 190 500; hold c bobo; mood bobo happy; hearts grandma',
+      one: 'walk bobo 110; put candy 180 160 26 c; to c 136 190 400; hold c bobo; walk bobo 80; mood bobo happy; hop bobo; look grandma bobo; hop grandma; emit candy grandma 2; hearts grandma',
+      grab: 'walk bobo 116 250; emit candy bobo 6; sfx whoosh; del k; walk bobo 40 400; mood grandma surprised; look grandma bobo; mood grandma sad; mood bobo surprised; put candy 40 246 24 m; put candy 74 248 24 n; put candy 106 246 24 o; think grandma candy',
+    },
+  },
+  'newyear.broken_bowl': {
+    set: 'dining', cast: 'bobo 120; mama 290',
+    open: 'put bowl 168 150 40 k; to k 180 236 350; del k; put brokenbowl 180 f 56 b; emit bang b 4; sfx startle; mood bobo surprised; look bobo b',
+    pics: { stop: 'bobo stop talk', sorry: 'bobo:sad talk brokenbowl', pick: 'hand brokenbowl' },
+    then: {
+      stop: 'look bobo mama; say bobo 媽媽，請幫我！; look mama bobo; walk mama 246; put broom 214 220 60 g; shake g; del b; del g; mood mama happy; mood bobo calm; hearts mama',
+      sorry: 'mood bobo sad; look bobo mama; say bobo 對不起，碗破了。; walk mama 246; mood mama happy; say mama 沒關係，我來收。; put broom 214 220 60 g; shake g; del b; mood bobo calm; hearts mama',
+      pick: 'walk bobo 134 300; put stop 180 110 60; mood mama scared; sfx startle; walk mama 236 300; mood bobo scared; walk bobo 90 400; look bobo mama',
+    },
+  },
+  'newyear.traffic': {
+    set: 'businside', cast: 'bobo 80; mama 220',
+    open: 'to bobo 80 214 50; put car 52 104 38 a; put car 142 104 38 b; put car 232 104 38 c; think bobo cottage; wait 300; mood bobo tired; emit zzz bobo 2',
+    pics: { count: 'bobo:happy eye car', say: 'bobo:tired talk mama', jump: 'bobo bang' },
+    then: {
+      count: 'look bobo a; mood bobo happy; shake a; sfx pop; shake b; sfx pop; shake c; sfx pop; say bobo 一、二、三，三台車！; look mama bobo; mood mama happy; hop bobo; hearts mama',
+      say: 'look bobo mama; say bobo 我好無聊。; look mama bobo; mood mama happy; say mama 我們來唱歌！; emit note mama 4; mood bobo happy; emit note bobo 4; hop bobo; hearts mama',
+      jump: 'hop bobo 3; tilt bobo 25; mood mama scared; walk mama 150 300; sfx startle; tilt bobo 0; mood bobo scared; look bobo mama',
+    },
+  },
+  'newyear.sleep_over': {
+    set: 'bedroom', cast: 'bobo 236 tired; mama 60',
+    open: 'put bed 250 f 140 b; think bobo bed; look bobo 0; wait 300; look bobo 360; mood bobo sad',
+    pics: { bear: 'bobo:sleep toybear', say: 'bobo:sad talk mama', jump: 'bobo:happy bed bang' },
+    then: {
+      bear: 'put toybear 200 190 44 k; hold k bobo; mood bobo calm; emit bubble bobo 3; mood bobo sleep; emit zzz bobo 3; look mama bobo; mood mama happy; hearts mama',
+      say: 'look bobo mama; say bobo 我睡不著。; walk mama 160; mood mama happy; say mama 我陪你。; hearts mama; mood bobo calm; wait 200; mood bobo sleep; emit zzz bobo 3',
+      jump: 'mood bobo happy; hop bobo 4; emit bang b 4; sfx startle; mood mama tired; emit sweat mama 3; look mama bobo; mood bobo surprised; add grandma 130 tired; emit sweat grandma 2; shake grandma',
+    },
+  },
+  'newyear.itchy': {
+    set: 'newyear', cast: 'bobo 130; mama 40 happy',
+    open: 'put tshirt 96 196 46 k; to k 130 212 500; hold k bobo; hop mama; shake bobo; mood bobo pain; emit bang bobo 3',
+    pics: { say: 'bobo:pain talk tshirt', change: 'tshirt coat', throw: 'bobo:angry tshirt' },
+    then: {
+      say: 'look bobo mama; say bobo 衣服刺刺的，不舒服。; look mama bobo; mood mama surprised; del k; say mama 謝謝你告訴我。; mood mama happy; mood bobo calm; hearts mama',
+      change: 'look bobo mama; say bobo 可以換一件嗎？; look mama bobo; say mama 好，我們換一件。; del k; put coat 96 196 50 c; to c 130 212 400; hold c bobo; mood bobo happy; hop bobo; hearts mama',
+      throw: 'mood bobo angry; to k 220 150 250; to k 226 244 250; sfx startle; mood mama surprised; look mama k; think mama eye; mood mama sad; mood bobo surprised',
+    },
+  },
+  'newyear.go_home': {
+    set: 'grandma', cast: 'bobo 80; mama 160 happy; grandma 280 happy',
+    open: 'look mama grandma; emit talk mama 2; emit talk grandma 2; emit talk mama 2; mood bobo tired; think bobo cottage',
+    pics: { say: 'bobo talk cottage', ask: 'bobo talk clock', pull: 'hand mama:pain' },
+    then: {
+      say: 'walk bobo 100; say bobo 我想回家了。; look mama bobo; mood mama happy; say mama 好，再等五分鐘。; mood bobo calm; hearts mama',
+      ask: 'walk bobo 100; say bobo 還要多久？; look mama bobo; put clock 130 90 54 c; say mama 好，再等五分鐘。; look bobo c; mood bobo happy; hop bobo; hearts mama',
+      pull: 'walk bobo 116 250; put hand 138 200 32 h; shake mama; shake mama; mood mama pain; sfx startle; mood grandma surprised; look mama bobo; mood bobo sad',
+    },
+  },
+  'newyear.new_food': {
+    set: 'grandma', cast: 'bobo 70; grandma 280 happy',
+    open: 'put table 176 f 140 t; put fish 210 178 48 k; look grandma bobo; to k 136 178 700; hearts grandma; look bobo k; mood bobo scared; shake bobo',
+    pics: { say: 'bobo talk fish', try: 'bobo:happy spoon fish', throw: 'bobo:angry fish' },
+    then: {
+      say: 'look bobo grandma; say bobo 謝謝奶奶，我不敢吃。; look grandma bobo; mood grandma calm; to k 220 178 600; say grandma 謝謝你告訴我。; mood grandma happy; mood bobo calm; hearts grandma',
+      try: 'walk bobo 88; look bobo k; emit whitecloud k 3; wait 200; put spoon 112 178 34 s; hold s bobo; mood bobo surprised; wait 300; mood bobo happy; hop bobo; look grandma bobo; hop grandma 2; hearts grandma',
+      throw: 'mood bobo angry; to k 140 130 250; to k 150 262 300; sfx startle; emit bang k 3; mood grandma surprised; look grandma k; mood grandma cry; mood bobo surprised',
     },
   },
 };

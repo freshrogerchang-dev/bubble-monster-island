@@ -7,7 +7,7 @@
 1. **環境覺察**：注意到聲音、變化，和別人在看什麼。
 2. **表達情緒和需求**：用圖卡說「我很生氣，我要幫忙」，遊戲真的會照做。
 3. **看懂別人的情緒**：先看對方的臉，再選合適的做法。
-4. **生活情境**：小鎮有 11 個地方、83 個情境題，每題都有小短片。「一起玩」專門練習交朋友和被拒絕，由原創的數字角色「球球龍」演出。
+4. **生活情境**：小鎮有 12 個地方、95 個情境題，每題都有小短片。「一起玩」專門練習交朋友和被拒絕，由原創的數字角色「球球龍」演出。
 
 這是練習工具，不是治療，不宣稱療效。紀錄只存在裝置，沒有帳號、伺服器、追蹤、麥克風或相機。
 
@@ -43,7 +43,7 @@
 | `npm run typecheck`、`npm run lint`、`npm test`、`npm run build` | 基本檢查 |
 | `npm run check:browser` | 用 Chrome 自動玩過全部流程（先執行 `npm run play`） |
 
-`node tools/town.mjs` 會自動玩完小鎮 83 題。改了孩子會看到的句子以後，執行 `node tools/zhuyin.mjs` 重新產生注音，再執行 `node tools/voice.mjs missing` 看哪些句子還沒有錄音。
+`node tools/town.mjs` 會自動玩完小鎮 95 題。改了孩子會看到的句子以後，執行 `node tools/zhuyin.mjs` 重新產生注音，再執行 `node tools/voice.mjs missing` 看哪些句子還沒有錄音。
 
 `node tools/park.mjs` 會自動玩完 3D 立體公園。球球龍的 3D 模型由 `tools/blender/balls.py` 用 Blender 產生。
 

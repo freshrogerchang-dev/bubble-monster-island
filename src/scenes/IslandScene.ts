@@ -14,7 +14,7 @@ import { recordEvent, recordTown, writeSave } from '../core/save';
 import type { SaveData } from '../core/save';
 import { ACTION_WORD, EVENTS, eventById } from '../data/events';
 import type { CountStep, EventId, IslandEvent } from '../data/events';
-import { filmOf, namesIn, nextAt, openAt, PLACES, scenarioById, SCENARIOS, seasonOf } from '../data/town';
+import { askFor, FEEL_ART, filmOf, namesIn, nextAt, openAt, PLACES, scenarioById, SCENARIOS, seasonOf } from '../data/town';
 import type { Scenario } from '../data/town';
 import { sentence } from '../data/lines';
 import type { FeelingId, NeedId } from '../data/lines';
@@ -867,8 +867,8 @@ export class IslandScene extends Phaser.Scene {
     const { ui, audio } = this.sv;
     const film = filmOf(sc);
     this.townNow = sc.id;
-    audio.prepare([sc.q, sc.ok, sc.retry, ...sc.choices.map((c) => c.text)]);
-    const [backdrop] = await Promise.all([buildSet(this.game, film.set), buildFor(this.game, namesIn(film))]);
+    audio.prepare([sc.q, sc.ok, sc.retry, askFor(sc, 0), ...sc.choices.map((c) => c.text)]);
+    const [backdrop] = await Promise.all([buildSet(this.game, film.set), buildFor(this.game, [...namesIn(film), ...FEEL_ART])]);
     const good = sc.choices.find((c) => c.ok) ?? sc.choices[0];
     let left = shuffle(sc.choices);
     let tries = 0;
@@ -897,7 +897,13 @@ export class IslandScene extends Phaser.Scene {
       }
       const picking = ui.quiz(left.map((c) => ({ id: c.id, svg: cardPic(film.pics[c.id] ?? 'talk'), label: c.text })), good?.id ?? '');
       let picked = false;
+      let hush = (): void => undefined;
       void told.then(async () => {
+        if (picked) return;
+        const asked = show.ask(askFor(sc, tries));
+        hush = asked.off;
+        await stage.wait(asked.ms + 200);
+        hush();
         for (const c of left) {
           if (picked) return;
           ui.reading(c.id);
@@ -907,6 +913,8 @@ export class IslandScene extends Phaser.Scene {
       });
       const id = await picking;
       picked = true;
+      hush();
+      show.quiet = false;
       if (!stage.alive) return new Promise(() => undefined);
       const choice = left.find((c) => c.id === id);
       audio.play('pop');
@@ -926,7 +934,7 @@ export class IslandScene extends Phaser.Scene {
       }
       // 不合適：只看大家的表情，不出現「錯」
       tries++;
-      await tell(stage, sc.retry);
+      await Promise.all([tell(stage, sc.retry), show.feel(sc.retry)]);
       left = left.filter((c) => c.id !== id);
       ui.clearAll();
     }

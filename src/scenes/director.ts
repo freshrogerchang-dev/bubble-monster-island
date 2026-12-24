@@ -3,7 +3,7 @@ import { Critter } from '../actors/Critter';
 import { SPECIES, TOWNSFOLK } from '../art/svg';
 import type { Mood, Species } from '../art/svg';
 import type { SfxName } from '../audio/audio';
-import { parseFilm } from '../data/town';
+import { feelFilm, parseFilm, whoFeels } from '../data/town';
 import type { Film } from '../data/films';
 import { SETS } from '../art/places';
 import type { TextureId } from '../art/textures';
@@ -79,6 +79,26 @@ export class Director {
       const job = this.act(c.verb, c.args);
       if (c.wait) await job;
     }
+  }
+
+  /** 選了不合適的做法：旁白說話的時候，靠近看被影響的人 */
+  async feel(retry: string): Promise<void> {
+    const here = [...this.cast].filter(([, c]) => c.x > 24 && c.x < 336);
+    if (!here.length) return;
+    const moods = Object.fromEntries(here.map(([n, c]) => [n, c.mood]));
+    const who = whoFeels(retry, moods);
+    await this.run(feelFilm(who, moods[who] ?? 'calm'));
+  }
+
+  /** 波波轉頭問孩子。回傳說多久，和收掉對話框的方法 */
+  ask(text: string): { readonly ms: number; readonly off: () => void } {
+    const ms = Math.max(1200, this.s.audio.speak(text, 'kid'));
+    const c = this.cast.get('bobo');
+    if (!c || c.x < 0 || c.x > 360) return { ms, off: () => undefined };
+    const at = this.s.toCss(c.x, this.headY(c));
+    const off = this.ui.bubble(text, at.x, at.y);
+    c.hop(1, 10);
+    return { ms, off };
   }
 
   private async act(verb: string, a: readonly string[]): Promise<void> {

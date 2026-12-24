@@ -1,8 +1,8 @@
-// 流程檢查：node tools/check.mjs <網址> [只跑哪幾項,逗號分隔]
+// 流程檢查：node tools/check.mjs <網址> [只跑哪幾項,逗號分隔；或 1/2、2/2 分兩半同時跑]
 import { chromium } from 'playwright-core';
 import { mkdirSync, readFileSync } from 'node:fs';
 const url = process.argv[2] ?? 'http://127.0.0.1:4190/';
-const only = process.argv[3]?.split(',');
+const half = process.argv[3]?.match(/^(\d+)\/(\d+)$/), only = half ? undefined : process.argv[3]?.split(',');
 mkdirSync('.cache/shots', { recursive: true });
 const KEY = 'bubble-monster-island';
 const P = { width: 390, height: 844 }, L = { width: 844, height: 390 }, T = { width: 1024, height: 768 };
@@ -228,7 +228,7 @@ tests['town-nozhuyin'] = async () => { // 家長關閉文字後，只用圖也�
   await h.p.locator(`.option[data-id=${OK}]`).dispatchEvent('click'); await h.until(async () => (await h.saved()).town?.[ID] === 1, '完成'); return h;
 };
 
-const queue = Object.entries(tests).filter(([n]) => !only || only.includes(n));
+const queue = Object.entries(tests).filter(([n], i) => (half ? i % half[2] === half[1] - 1 : !only || only.includes(n)));
 await Promise.all([0, 1, 2, 3].map(async () => {
   for (let t; (t = queue.shift()); ) {
     const [name, fn] = t; const t0 = Date.now();

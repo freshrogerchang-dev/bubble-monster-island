@@ -8,7 +8,7 @@ import { shuffle } from '../core/random';
 import { recordTown, writeSave } from '../core/save';
 import type { SaveData } from '../core/save';
 import { PARK } from '../data/lines';
-import { filmOf, scenarioById } from '../data/town';
+import { askFor, filmOf, scenarioById, whoFeels } from '../data/town';
 import type { Ui } from '../ui/Ui';
 import { Actor } from './actor';
 import { Clock } from './clock';
@@ -201,7 +201,7 @@ export class Park {
     this.view = { x: m.at[0] + m.mid, z: m.at[1], wide: m.wide, talk: 1 };
     this.placeQuiz();
     const tell = (text: string): Promise<void> => { ui.caption(text, () => audio.speak(text)); return clock.wait(audio.speak(text)); };
-    audio.prepare([sc.q, sc.ok, sc.retry, ...sc.choices.map((c) => c.text)]);
+    audio.prepare([sc.q, sc.ok, sc.retry, askFor(sc, 0), ...sc.choices.map((c) => c.text)]);
     const hint = sc.choices.find((c) => c.ok)?.id ?? '';
     let left = shuffle(sc.choices);
     let told = tell(sc.q);
@@ -210,7 +210,13 @@ export class Park {
     for (;;) {
       const picking = ui.quiz(left.map((c) => ({ id: c.id, svg: cardPic(film.pics[c.id] ?? 'talk'), label: c.text })), hint);
       let picked = false;
+      let hush = (): void => undefined;
       void told.then(async () => {
+        if (picked) return;
+        const ask = askFor(sc, tries);
+        hush = this.bubbleOver('bobo', ask);
+        await clock.wait(Math.max(1200, audio.speak(ask, 'kid')) + 200);
+        hush();
         for (const c of left) {
           if (picked) return;
           ui.reading(c.id);
@@ -220,6 +226,7 @@ export class Park {
       });
       const id = await picking;
       picked = true;
+      hush();
       if (this.off.signal.aborted) return new Promise(() => undefined);
       const choice = left.find((c) => c.id === id);
       audio.play('pop');
@@ -227,7 +234,7 @@ export class Park {
       await m.then[id]?.(show);
       if (choice?.ok) break;
       tries++;
-      await tell(sc.retry);
+      await Promise.all([tell(sc.retry), this.feel(show, sc.retry)]);
       left = left.filter((c) => c.id !== id);
       ui.clearAll();
       // 大家回到原位再試一次；開場不用重看
@@ -245,6 +252,25 @@ export class Park {
     writeSave(this.save);
     this.current = '';
     ui.clearAll();
+  }
+
+  /** 選了不合適的做法：旁白說話的時候，鏡頭靠近被影響的人 */
+  private async feel(show: Show, retry: string): Promise<void> {
+    const wide = this.view;
+    const here = [...this.cast].filter(([, a]) => a.root.visible && Math.abs(a.x - wide.x) < wide.wide / 2);
+    const moods = Object.fromEntries(here.map(([n, a]) => [n, a.mood]));
+    const who = whoFeels(retry, moods) as Who;
+    const a = this.cast.get(who);
+    if (!a) return;
+    this.view = { x: a.x, z: a.z, wide: Math.min(wide.wide, 4.4), talk: 1 };
+    await show.wait(500);
+    const m = a.mood;
+    show.sfx(m === 'cry' ? 'cry' : m === 'angry' ? 'grumble' : 'droop');
+    show.emit(m === 'cry' || m === 'sad' ? 'drop' : m === 'angry' || m === 'pain' ? 'bang' : 'sweat', who, 4);
+    await show.shake(who);
+    await show.wait(900);
+    this.view = wide;
+    await show.wait(400);
   }
 
   /** 二號＋三號＝五號，然後一起跳舞 */
