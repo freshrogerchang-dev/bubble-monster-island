@@ -103,6 +103,22 @@ export class Director {
     return { ms, off };
   }
 
+  /** 一樣東西在舞台的位置 */
+  spot(name: string): { readonly x: number; readonly y: number; readonly size: number } {
+    const t = this.thing(name);
+    return t instanceof Critter ? { x: t.x, y: t.y - 60 * t.scaleY, size: 90 } : { x: t.x, y: t.y, size: t.displayHeight };
+  }
+  /** 用選好的音量說話，對話框的字也跟著變大變小 */
+  async voice(name: string, text: string, gain: number, size: number): Promise<void> {
+    const c = this.actor(name);
+    const ms = Math.max(1300, this.s.audio.speak(text, 'kid', gain));
+    const at = this.s.toCss(c.x, this.headY(c));
+    const off = this.ui.bubble(text, at.x, at.y, size);
+    c.hop(2, 5 + size / 2);
+    await this.s.wait(ms);
+    off();
+  }
+
   private async act(verb: string, a: readonly string[]): Promise<void> {
     const { s } = this;
     const [n = '', p = '', q = '', r = ''] = a;

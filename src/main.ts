@@ -30,6 +30,10 @@ const size = (): [number, number] => [Math.round(window.innerWidth * dpr()), Mat
 const scene = new IslandScene();
 let talking = false;
 let park: Park | null = null;
+let freeze = (): void => undefined;
+let chosen: string | null = null;
+/** 從家長後台直接去玩某一題 */
+const go = (id: string): void => { const e = eventById(id)?.id; if (e) scene.begin(e); else void scene.openTown(id); };
 const ui: Ui = new Ui(
   uiRoot, speed, (t) => audio.say(t),
   () => {
@@ -49,8 +53,17 @@ const ui: Ui = new Ui(
   },
   () => { if (!ui.modal) void scene.openTown(); },
   () => {
-    if (ui.modal) return;
-    ui.parent(save, () => { showText(); audio.applyVolume(); writeSave(save); }, () => { Object.assign(save, freshSave()); writeSave(save); location.reload(); });
+    if (ui.modal && !ui.atStart) return;
+    const start = ui.atStart;
+    freeze(); // 看後台的時候不要自己換新版
+    const now = start || (!park && !scene.busyNow);
+    ui.parent(save, {
+      onChange: () => { showText(); audio.applyVolume(); writeSave(save); },
+      onReset: () => { Object.assign(save, freshSave()); writeSave(save); location.reload(); },
+      onPlay: now ? (id) => {
+        if (start) { chosen = id; document.querySelector<HTMLButtonElement>('.go')?.click(); } else go(id);
+      } : null,
+    });
   },
 );
 
@@ -97,13 +110,14 @@ async function boot(): Promise<void> {
   performance.mark('art');
   game.scene.add('island', scene, true);
   document.body.classList.add('ready');
-  const freeze = keepFresh();
-  const go = await ui.start(version);
+  freeze = keepFresh();
+  const way = await ui.start(version);
   freeze();
   audio.unlock();
   audio.play('yay');
   scene.begin(firstEvent);
-  if (go === 'park3d') void scene.openTown('park3d');
+  if (chosen) go(chosen);
+  else if (way === 'park3d') void scene.openTown('park3d');
   else if (firstTown) void scene.openTown(firstTown);
 }
 boot().catch((error: unknown) => {

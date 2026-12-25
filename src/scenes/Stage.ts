@@ -162,6 +162,28 @@ export class Stage {
     });
   }
 
+  /** 點舞台上的東西。回傳取消的方法 */
+  tappable(spots: readonly { readonly x: number; readonly y: number; readonly size: number }[], onTap: (i: number) => void): () => void {
+    const zones = spots.map((p, i) => {
+      const side = Math.max(p.size, 92);
+      const z = this.scene.add.zone(p.x, p.y, side, side).setInteractive();
+      this.root.add(z);
+      return z.on('pointerdown', () => { if (this.alive) onTap(i); });
+    });
+    return () => zones.forEach((z) => z.destroy());
+  }
+  /** 從眼睛到東西的虛線，一點一點出現 */
+  async sight(from: { x: number; y: number }, to: { x: number; y: number }): Promise<() => void> {
+    const dots: Phaser.GameObjects.Arc[] = [];
+    for (let i = 2; i <= 7; i++) {
+      const d = this.scene.add.circle(from.x + ((to.x - from.x) * i) / 9, from.y + ((to.y - from.y) * i) / 9, 5, 0xffc93c).setStrokeStyle(2, 0x6b4a3a);
+      this.root.add(d);
+      dots.push(d);
+      await this.wait(90);
+    }
+    return () => dots.forEach((d) => d.destroy());
+  }
+
   sfx(name: SfxName): void { this.audio.play(name); }
   line(id: LineId): void { this.audio.line(id); }
 

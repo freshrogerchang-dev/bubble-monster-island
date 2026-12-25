@@ -1105,4 +1105,45 @@ export const FILMS: Readonly<Record<string, Film>> = {
       around: 'to bobo 60 222 300; to bobo 200 222 900; sfx pop; emit spark c 3; to bobo 200 254 300; mood bobo happy; hop kiki; look auntie bobo; hearts auntie',
     },
   },
+  // ── 0.9.0 ──
+  'home.dinner_call': {
+    set: 'dining', cast: 'bobo 78 happy; mama 292',
+    open: 'put table 196 f 86 t; put bowl 196 186 44 w; put book 116 190 40 b; hold b bobo; look bobo b; look mama bobo; say mama 吃飯了！; emit shout mama 2',
+    pics: { answer: 'bobo:happy talk', wait: 'bobo book clock', ignore: 'bobo book' },
+    then: {
+      answer: 'look bobo mama; say bobo 好，我來了。; mood mama happy; to b 40 236 500; walk bobo 128; mood bobo happy; hearts mama',
+      wait: 'look bobo mama; say bobo 我看完這一頁就來。; mood mama happy; look bobo b; wait 500; to b 40 236 500; walk bobo 128; mood bobo happy; hearts mama',
+      ignore: 'look bobo b; emit shout mama 3; mood mama surprised; walk mama 262; think mama ear; mood mama sad; look mama bobo; mood bobo surprised',
+    },
+  },
+  'kindergarten.raise_hand': {
+    set: 'class', cast: 'bobo 70; mimi 146; teacher 292 happy',
+    open: 'put book 252 184 40 b; hold b teacher; look bobo teacher; look mimi teacher; emit note teacher 2; think bobo trex; hop bobo',
+    pics: { hand: 'bobo:happy hand', over: 'bobo shout', run: 'bobo teacher:surprised' },
+    then: {
+      hand: 'put hand 104 142 40 h; shake h; look teacher bobo; mood teacher happy; say teacher 好，換你說。; del h; mood bobo happy; emit note bobo 3; look mimi bobo; mood mimi happy; hearts teacher',
+      over: 'emit shout bobo 4; hop bobo 2; mood mimi surprised; look mimi bobo; mood mimi sad; mood teacher surprised; look teacher bobo; mood teacher sad; mood bobo surprised',
+      run: 'walk bobo 226 700; mood teacher surprised; look teacher bobo; look mimi bobo; mood mimi sad; mood teacher sad; mood bobo surprised',
+    },
+  },
+  'friend.broken_car': {
+    set: 'friend', cast: 'bobo 78; mimi 262',
+    open: 'put toycar 212 f 46 c; hop mimi; tilt c 160; sfx startle; mood mimi surprised; mood mimi sad; look mimi c; look bobo mimi',
+    pics: { ask: 'bobo talk mimi:sad', share: 'toycar mimi:happy', laugh: 'laugh' },
+    then: {
+      ask: 'walk bobo 158; look bobo mimi; say bobo 你還好嗎？; look mimi bobo; say mimi 我的小車壞了。; hearts bobo; mood mimi calm; mood bobo happy; mood mimi happy',
+      share: 'put toycar 40 f 44 n; hold n bobo; walk bobo 158; to n 214 236 500; look mimi n; mood mimi happy; hop mimi; hearts mimi; mood bobo happy',
+      laugh: 'sfx laugh; mood bobo happy; hop bobo 2; look mimi bobo; mood mimi cry; emit drop mimi 3; walk mimi 306; mood bobo surprised',
+    },
+  },
+  'park.dog': {
+    set: 'park', cast: 'bobo 50 happy; dog 220; auntie 316',
+    open: 'size dog 0.72; hop dog; look bobo dog; think bobo dog; look auntie dog',
+    pics: { ask: 'bobo:happy talk dog', touch: 'hand dog', look: 'bobo:happy eye dog' },
+    then: {
+      ask: 'walk bobo 116; look bobo auntie; say bobo 我可以摸小狗嗎？; look auntie bobo; mood auntie happy; say auntie 可以喔，要輕輕摸。; walk bobo 160; put hand 194 196 30 h; shake h; mood dog happy; del h; mood bobo happy; hearts dog',
+      touch: 'walk bobo 160 400; look dog bobo; mood dog scared; shake dog; sfx bark; walk dog 244 300; mood auntie surprised; look auntie bobo; mood bobo surprised; mood dog scared',
+      look: 'walk bobo 96; look bobo dog; look dog bobo; mood dog happy; hop dog 2; mood auntie happy; hop bobo; mood bobo happy; hearts dog',
+    },
+  },
 };

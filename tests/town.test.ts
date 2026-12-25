@@ -10,6 +10,7 @@ import { parseSave, freshSave, recordTown } from '../src/core/save';
 import { childTexts } from '../src/data/texts';
 import { animalFilm, animalIn, askFor, feelFilm, filmOf, nextAt, openAt, parseFilm, scenarioById, SCENARIOS, seasonOf, whoFeels } from '../src/data/town';
 import { GUESSES, modelLevel, playById, playsAt, SAYS, wholeSay } from '../src/data/plays';
+import { CHATS, LOOKS, LOUDNESS, STOPS, VOICES } from '../src/data/games';
 import { MEETINGS, meetingsFor } from '../src/park3d/shows';
 import voice from '../src/data/voice.json';
 import zhuyin from '../src/data/zhuyin.json';
@@ -48,8 +49,8 @@ function rehearse(src: string, cast: Set<string>, props: Set<string>): string[] 
 }
 
 describe('小鎮情境題', () => {
-  it('107 題，每題至少一個合適做法，每個選項都有圖卡和短片', () => {
-    expect(SCENARIOS).toHaveLength(107);
+  it('111 題，每題至少一個合適做法，每個選項都有圖卡和短片', () => {
+    expect(SCENARIOS).toHaveLength(111);
     expect(Object.keys(_F).sort()).toEqual(SCENARIOS.map((s) => s.id).sort());
     for (const s of SCENARIOS) {
       const f = filmOf(s);
@@ -85,7 +86,7 @@ describe('小鎮情境題', () => {
     expect(seasonOf(1)).toBe('winter');
     expect(seasonOf(7)).toBe('summer');
     expect(openAt('park', 'winter').some((s) => s.season === 'summer')).toBe(false);
-    expect(openAt('park', 'winter', true)).toHaveLength(11);
+    expect(openAt('park', 'winter', true)).toHaveLength(12);
     for (const p of _P) for (const q of ['spring', 'summer', 'autumn', 'winter'] as const) expect(openAt(p.id, q).length, p.id).toBeGreaterThan(1);
   });
   it('先玩沒看過的，而且不連續重複', () => {
@@ -123,6 +124,8 @@ describe('注音與語音', () => {
     has('好棒！垃圾丟進垃圾桶，公園好乾淨。', 'ㄌㄜˋ ㄙㄜˋ');
     has('對！先下後上，大家都方便。', 'ㄉㄚˋ ㄐㄧㄚ');
     has('累了', 'ㄌㄟˋ');
+    has('我們一起數數，好嗎？', 'ㄕㄨˇ ㄕㄨˋ');
+    has('離得很遠，要大大聲，他才聽得到。', 'ㄊㄧㄥ ㄉㄜ˙ ㄉㄠˋ');
   });
   it('錄音對照表都對得到遊戲裡的句子', () => {
     const all = new Set(childTexts());
@@ -173,9 +176,9 @@ describe('選擇和結果', () => {
 });
 
 describe('猜猜看和換你說', () => {
-  it('6 段猜猜看、8 句換你說，圖卡和短片都齊全', () => {
-    expect(playsAt('guess')).toHaveLength(6);
-    expect(playsAt('say')).toHaveLength(8);
+  it('9 段猜猜看、11 句換你說，圖卡和短片都齊全', () => {
+    expect(playsAt('guess')).toHaveLength(9);
+    expect(playsAt('say')).toHaveLength(11);
     for (const p of [...GUESSES, ...SAYS]) {
       expect(playById(p.id)).toBe(p);
       expect(SETS[p.film.set], p.id).toBeTruthy();
@@ -194,5 +197,45 @@ describe('猜猜看和換你說', () => {
   });
   it('從來不出現難聽的話，免得孩子跟著學', () => {
     for (const t of childTexts()) expect(t).not.toMatch(/討厭你|打你|笨蛋|走開啦/);
+  });
+});
+
+describe('遊戲屋的新玩法', () => {
+  const castOf = (f: { cast: string }): Set<string> => new Set(f.cast.split(';').map((x) => x.trim().split(/\s+/)[0] ?? ''));
+  it('每一段的劇本都演得出來，編號不重複', () => {
+    const all = [...LOOKS, ...STOPS, ...CHATS, ...VOICES];
+    expect(all).toHaveLength(16);
+    expect(new Set(all.map((g) => g.id)).size).toBe(16);
+    for (const g of all) {
+      expect(playById(g.id)).toBe(g);
+      expect(SETS[g.film.set], g.id).toBeTruthy();
+      expect([...castOf(g.film)].every((n) => people.has(n)), g.id).toBe(true);
+      for (const [k, then] of Object.entries(g.film.then)) {
+        const on = castOf(g.film), props = new Set<string>();
+        const before = rehearse(g.film.open, on, props);
+        // 走走停停的訊號會先演過，才演結局
+        const mid = k === 'next' && 'path' in g ? rehearse(`${g.film.then['stop'] ?? ''}; ${g.film.then['go'] ?? ''}`, on, props) : [];
+        expect([...before, ...mid, ...rehearse(then, on, props)], `${g.id} → ${k}`).toEqual([]);
+      }
+    }
+  });
+  it('他在看什麼：兩個目標都在場，而且看的人眼睛看得到', () => {
+    for (const g of LOOKS) {
+      const on = castOf(g.film), props = new Set<string>();
+      rehearse(g.film.open, on, props);
+      expect(on.has(g.who), g.id).toBe(true);
+      expect(g.things.every((n) => props.has(n)), g.id).toBe(true);
+      expect(g.eyes.every((n) => g.things.includes(n)) && g.eyes[0] !== g.eyes[1], g.id).toBe(true);
+    }
+  });
+  it('小聲大聲：不合適的音量都有反應', () => {
+    for (const v of VOICES) expect(Object.keys(v.film.then).sort(), v.id).toEqual(['next', ...LOUDNESS.map((l) => l.id).filter((i) => i !== v.fit)].sort());
+  });
+  it('聊聊天：朋友在場，每段都有反問，圖卡都畫得出來', () => {
+    for (const c of CHATS) {
+      expect(castOf(c.film).has(c.friend)).toBe(true);
+      expect(c.turns.some((t) => 'ask' in t)).toBe(true);
+      for (const t of c.turns) if ('replies' in t) for (const r of t.replies) expect(cardPic(r.pic)).toContain('<svg');
+    }
   });
 });

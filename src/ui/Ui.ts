@@ -1,14 +1,15 @@
 import { critterSvg, iconSvg } from '../art/svg';
 import type { IconId, Mood } from '../art/svg';
 import { cardPic } from '../art/pics';
-import { averageLevel, startLevel } from '../core/cueLadder';
+import type { Pick } from '../core/report';
 import type { SaveData } from '../core/save';
-import { EVENTS, KINDS } from '../data/events';
 import { FEELINGS, NEEDS, PARK, sentence } from '../data/lines';
 import type { FeelingId, NeedId } from '../data/lines';
 import { buildingSvg } from '../art/places';
-import { GUESSES, PLAYS, SAYS } from '../data/plays';
-import { PLACES, SCENARIOS } from '../data/town';
+import { GAMES, PLAYS } from '../data/plays';
+import { PLACES } from '../data/town';
+import { parentView } from './parent';
+import type { ParentHooks } from './parent';
 import { zy } from './zy';
 
 export interface Card { readonly id: string; readonly svg: string; readonly label: string; /** 不顯示文字 */ readonly mute?: boolean }
@@ -38,10 +39,34 @@ function button(cls: string, label: string, html: string, onTap: () => void): HT
   return b;
 }
 
+/** 長按兩秒才有反應，孩子不會不小心進去 */
+function holdButton(cls: string, label: string, html: string, onHold: () => void): HTMLButtonElement {
+  const b = button(cls, label, html, () => undefined);
+  let timer: number | undefined;
+  const cancel = (): void => { clearTimeout(timer); b.classList.remove('holding'); };
+  const hold = (): void => {
+    cancel();
+    b.classList.add('holding');
+    timer = window.setTimeout(() => { cancel(); onHold(); }, 2000);
+  };
+  b.addEventListener('pointerdown', hold);
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
+  for (const e of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) b.addEventListener(e, cancel);
+  b.addEventListener('keydown', (e) => { if (!e.repeat && (e.key === 'Enter' || e.key === ' ')) hold(); });
+  b.addEventListener('keyup', cancel);
+  return b;
+}
+
 /** 疊在畫布上的 DOM 介面。孩子看到的字都有注音；不看字、只看圖也能玩。 */
 export class Ui {
   /** 有全螢幕面板時，遊戲的提示計時要暫停 */
   modal = false;
+  /** 這一題依序選過的做法，auto 是太久沒選、由遊戲帶著選 */
+  private picks: Pick[] = [];
+  takePicks(): readonly Pick[] { const p = this.picks; this.picks = []; return p; }
+  /** 沒有選項的玩法，太久沒動時記一筆 */
+  helped(): void { this.picks.push({ id: '', auto: true }); }
+  get atStart(): boolean { return this.root.querySelectorAll('.panel').length === 1 && !!this.root.querySelector('.start'); }
   private cards: HTMLElement | null = null;
   private stopCards: (() => void) | null = null;
   private strip: HTMLElement | null = null;
@@ -52,21 +77,10 @@ export class Ui {
     private readonly say: (text: string) => void,
     onTalk: () => void,
     onTown: () => void,
-    onParent: () => void,
+    private readonly onParent: () => void,
   ) {
     const talk = button('talk', '我要說', iconSvg('talk'), onTalk);
-    const gear = button('gear', '家長設定，長按兩秒', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" class="ring"/><circle cx="7" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="17" cy="12" r="1.7"/></svg>', () => undefined);
-    let timer: number | undefined;
-    const cancel = (): void => { clearTimeout(timer); gear.classList.remove('holding'); };
-    const hold = (): void => {
-      cancel();
-      gear.classList.add('holding');
-      timer = window.setTimeout(() => { cancel(); onParent(); }, 2000);
-    };
-    gear.addEventListener('pointerdown', hold);
-    for (const e of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) gear.addEventListener(e, cancel);
-    gear.addEventListener('keydown', (e) => { if (!e.repeat && (e.key === 'Enter' || e.key === ' ')) hold(); });
-    gear.addEventListener('keyup', cancel);
+    const gear = holdButton('gear', '家長後台，長按兩秒', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" class="ring"/><circle cx="7" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="17" cy="12" r="1.7"/></svg>', onParent);
     const town = button('townbtn', '去小鎮', buildingSvg('#ee9384', '#fbeacb', 'star'), onTown);
     this.root.append(talk, town, gear);
   }
@@ -84,7 +98,7 @@ export class Ui {
       const { box, close } = this.panel('start');
       box.append(button('go', '開始玩', `<span class="hero">${critterSvg('bobo', 'happy')}</span><span class="play"><svg viewBox="0 0 100 100"><path d="M34 22V78L80 50Z"/></svg></span>`, () => { close(); resolve('island'); }));
       const park = button('go3d', PARK.name, `<span class="pic">${critterSvg('ball3', 'happy')}</span>${zy(PARK.name)}<span class="cube">3D</span>`, () => { close(); resolve('park3d'); });
-      box.append(park, el('div', 'version', version));
+      box.append(park, holdButton('grownup', '家長後台，長按兩秒', '家長後台<small>長按 2 秒</small>', this.onParent), el('div', 'version', version));
     });
   }
 
@@ -104,7 +118,7 @@ export class Ui {
       this.cards = row;
       const pick = (id: string): void => { this.clearCards(); resolve(id); };
       for (const c of cards) {
-        const b = button('card', c.label, face(c), () => { if (speak) this.say(c.label); pick(c.id); });
+        const b = button('card', c.label, face(c), () => { if (speak) this.say(c.label); this.picks.push({ id: c.id, auto: false }); pick(c.id); });
         b.dataset['id'] = c.id;
         row.append(b);
       }
@@ -114,7 +128,7 @@ export class Ui {
         if (this.modal || document.hidden) return;
         waited += 250 * this.speed;
         if (waited >= 9000) row.querySelector(`[data-id="${hint}"]`)?.classList.add('hint');
-        if (waited >= 22000) pick(hint);
+        if (waited >= 22000) { this.picks.push({ id: hint, auto: true }); pick(hint); }
       }, 250);
       this.stopCards = () => clearInterval(timer);
     });
@@ -159,7 +173,7 @@ export class Ui {
       this.cards = row;
       const pick = (id: string): void => { this.clearCards(); resolve(id); };
       for (const c of cards) {
-        const b = button('option', c.label, `<span class="pic">${c.svg}</span>${zy(c.label)}`, () => pick(c.id));
+        const b = button('option', c.label, `<span class="pic">${c.svg}</span>${zy(c.label)}`, () => { this.picks.push({ id: c.id, auto: false }); pick(c.id); });
         b.dataset['id'] = c.id;
         row.append(b);
       }
@@ -170,7 +184,7 @@ export class Ui {
         if (this.modal || document.hidden) return;
         waited += 250 * Math.min(this.speed, 4); // 檢查用的快轉太快時，會搶在按下去之前自動選
         if (waited >= 20000) row.querySelector(`[data-id="${hint}"]`)?.classList.add('hint');
-        if (waited >= 40000) pick(hint);
+        if (waited >= 40000) { this.picks.push({ id: hint, auto: true }); pick(hint); }
       }, 250);
       this.stopCards = () => clearInterval(timer);
     });
@@ -226,10 +240,29 @@ export class Ui {
       const timer = window.setInterval(() => {
         if (this.modal || document.hidden) return;
         waited += 250 * Math.min(this.speed, 4);
-        if (waited >= 45000) done();
+        if (waited >= 45000) { this.helped(); done(); }
       }, 250);
       this.stopCards = () => clearInterval(timer);
     });
+  }
+  /** 可以一直按的大按鈕。stop 的時候變成停止標誌，按了也不會走 */
+  walker(go: Card, halt: Card, onTap: () => void): { readonly set: (going: boolean) => void; readonly hint: (on: boolean) => void } {
+    this.clearCards();
+    const row = el('div', 'options');
+    this.cards = row;
+    const b = button('option walker', go.label, '', onTap);
+    const set = (going: boolean): void => {
+      const c = going ? go : halt;
+      b.innerHTML = `<span class="pic">${c.svg}</span>${zy(c.label)}`;
+      b.setAttribute('aria-label', c.label);
+      b.dataset['go'] = going ? '1' : '0';
+      b.classList.remove('hint');
+    };
+    set(true);
+    row.append(b);
+    this.quizBox().append(row);
+    this.fit();
+    return { set, hint: (on) => { b.classList.toggle('hint', on); } };
   }
   /** 唸到哪一個，哪一個就亮起來 */
   reading(id: string | null): void {
@@ -237,8 +270,9 @@ export class Ui {
   }
 
   /** 角色說話的泡泡，x、y 是頭頂的螢幕位置 */
-  bubble(text: string, x: number, y: number): (() => void) & { to: (x: number, y: number) => void } {
+  bubble(text: string, x: number, y: number, size?: number): (() => void) & { to: (x: number, y: number) => void } {
     const b = el('div', 'speech', zy(text));
+    if (size) b.style.fontSize = `${size}px`;
     this.root.append(b);
     const [w, h] = [b.offsetWidth, b.offsetHeight];
     const to = (px: number, py: number): void => {
@@ -257,7 +291,7 @@ export class Ui {
       const { box, close } = this.panel('town');
       const done = (id: string | null): void => { close(); resolve(id); };
       const g = el('div', 'streets');
-      for (const p of [...PLACES, ...PLAYS]) {
+      for (const p of PLACES) {
         const at = progress.find((x) => x.id === p.id);
         const stars = Array.from({ length: at?.total ?? 0 }, (_, i) => `<i class="${i < (at?.done ?? 0) ? 'on' : ''}"></i>`).join('');
         const b = button('place', p.name, `${buildingSvg(p.roof, p.wall, p.sign)}${zy(p.name)}<span class="stars">${stars}</span>`, () => { onPeek(p.name); done(p.id); });
@@ -267,7 +301,28 @@ export class Ui {
       const park = button('place', PARK.name, `${buildingSvg('#8fc3ec', '#d7efc9', 'dino')}${zy(PARK.name)}<span class="cube">3D</span>`, () => { onPeek(PARK.name); done('park3d'); });
       park.dataset['id'] = 'park3d';
       g.prepend(park);
+      const games = button('place', GAMES, `${buildingSvg('#5fa8d8', '#e8f4fb', 'star')}${zy(GAMES)}`, () => { onPeek(GAMES); done('games'); });
+      games.dataset['id'] = 'games';
+      g.append(games);
       box.append(g, button('round back', '回到島上', '<svg viewBox="0 0 100 100"><path d="M28 28L72 72M72 28L28 72"/></svg>', () => done(null)));
+    });
+  }
+
+  /** 遊戲屋：六種玩法，一種一張大招牌。關掉就回地圖 */
+  arcade(progress: readonly PlaceProgress[], onPeek: (name: string) => void): Promise<string | null> {
+    return new Promise((resolve) => {
+      const { box, close } = this.panel('arcade');
+      const done = (id: string | null): void => { close(); resolve(id); };
+      const g = el('div', 'booths');
+      for (const p of PLAYS) {
+        const at = progress.find((x) => x.id === p.id);
+        const stars = Array.from({ length: at?.total ?? 0 }, (_, i) => `<i class="${i < (at?.done ?? 0) ? 'on' : ''}"></i>`).join('');
+        const b = button('booth', p.name, `${buildingSvg(p.roof, p.wall, p.sign)}${zy(p.name)}<span class="stars">${stars}</span>`, () => { onPeek(p.name); done(p.id); });
+        b.dataset['id'] = p.id;
+        b.style.background = p.roof;
+        g.append(b);
+      }
+      box.append(g, button('round back', '回到小鎮', '<svg viewBox="0 0 100 100"><path d="M28 28L72 72M72 28L28 72"/></svg>', () => done(null)));
     });
   }
 
@@ -379,69 +434,9 @@ export class Ui {
     });
   }
 
-  parent(save: SaveData, onChange: () => void, onReset: () => void): void {
+  /** 家長後台 */
+  parent(save: SaveData, hooks: Omit<ParentHooks, 'onClose'>): void {
     const { box, close } = this.panel('parent');
-    const s = save.settings;
-    const row = (label: string, input: string): string => `<label><span>${label}</span>${input}</label>`;
-    const check = (key: string, on: boolean): string => `<input type="checkbox" data-k="${key}" ${on ? 'checked' : ''}>`;
-    const levelText = ['自己就注意到', '多給一次線索', '夥伴看過去才注意到', '夥伴指出來才注意到', '需要一起完成'];
-    const rows = KINDS.map((k) => {
-      const h = save.noticed[k.id] ?? [];
-      const avg = averageLevel(h);
-      return `<tr><td>${check(`kind:${k.id}`, !s.disabledKinds.includes(k.id))} ${k.label}</td><td>${h.length} 次</td><td>${avg === null ? '還沒玩' : `${avg.toFixed(1)}（${levelText[Math.round(avg)] ?? ''}）`}</td><td>${startLevel(h)}</td></tr>`;
-    }).join('');
-    const said = Object.entries(save.said).sort((a, b) => b[1] - a[1])
-      .map(([k, n]) => `${[...FEELINGS, ...NEEDS].find((x) => x.id === k)?.word ?? k} ${n} 次`).join('、');
-    const townRows = PLACES.map((p) => {
-      const list = SCENARIOS.filter((x) => x.place === p.id);
-      const seen = list.filter((x) => save.town[x.id]);
-      const first = seen.filter((x) => (save.townTries[x.id] ?? 0) === 0).length;
-      return `<tr><td>${p.name}</td><td>${seen.length}／${list.length} 題</td><td>${seen.length ? `${first} 題` : '還沒玩'}</td></tr>`;
-    }).join('');
-    const guessed = GUESSES.filter((g) => save.town[g.id]);
-    const spoke = SAYS.filter((s) => save.town[s.id]);
-    const played = EVENTS.filter((e) => save.counts[e.id]).length;
-    box.innerHTML = `<div class="sheet"><h1>家長區</h1>
-      <p>這是練習工具，不是治療，也不做診斷。紀錄只存在這台裝置。</p>
-      ${row('音量', `<input type="range" min="0" max="1" step="0.05" data-k="volume" value="${s.volume}">`)}
-      ${row('背景音樂', check('music', s.music))}${row('語音旁白', check('voice', s.voice))}
-      ${row('低刺激模式（關音樂、泡泡變少）', check('calm', s.calm))}
-      ${row('顯示國字和注音', check('zhuyin', s.zhuyin))}${row('小鎮不分季節，全部題目都開放', check('allSeasons', s.allSeasons))}
-      ${row('一天幾件事', `<select data-k="eventsPerDay">${[2, 3, 4, 5, 6].map((n) => `<option ${n === s.eventsPerDay ? 'selected' : ''}>${n}</option>`).join('')}</select>`)}
-      <h2>練習內容</h2><p>數字越小，代表越不需要提示。0 是自己注意到，4 是需要一起完成。</p>
-      <table><tr><th>類型</th><th>玩過</th><th>最近平均</th><th>下次起始</th></tr>${rows}</table>
-      <p>看過 ${played}／${EVENTS.length} 個故事。${said ? `孩子說過：${said}。` : '孩子還沒用過「我要說」按鈕。'}</p>
-      <h2>小鎮情境題</h2><p>「一次就選到」是最近一次玩的結果。</p>
-      <table><tr><th>地方</th><th>看過</th><th>一次就選到</th></tr>${townRows}</table>
-      <p>猜猜看：看過 ${guessed.length}／${GUESSES.length} 段，最近一次猜到 ${guessed.filter((g) => !save.townTries[g.id]).length} 段。換你說：練過 ${spoke.length}／${SAYS.length} 句。同一句玩越多次，示範越少。</p>
-      <h2>怎麼陪玩</h2><ul>
-      <li>「換你說」不會錄音。孩子說完再按「我說好了」；說一半、說得不清楚都可以。</li>
-      <li>孩子生氣說了難聽的話，先說出他的心情：「你好生氣，你還想玩。」再請他說一次遊戲裡的句子。答案可以還是「不行」。</li>
-      <li>先等 5 秒，讓孩子自己注意到，不急著提醒。</li>
-      <li>孩子按左上角「我要說」時，請真的回應，例如給抱抱或調小聲。</li>
-      <li>選到不合適的做法時，一起看對方的臉就好，不用說「錯了」。</li>
-      <li>生活中遇到一樣的事，再說一次：「你聽，有聲音。」</li></ul>
-      <div class="actions"><button type="button" class="reset">清除紀錄</button><button type="button" class="close">回到遊戲</button></div></div>`;
-    box.addEventListener('change', (e) => {
-      const t = e.target as HTMLInputElement;
-      const k = t.dataset['k'] ?? '';
-      if (k === 'volume') s.volume = Number(t.value);
-      else if (k === 'eventsPerDay') s.eventsPerDay = Number(t.value);
-      else if (k === 'music' || k === 'voice' || k === 'calm' || k === 'zhuyin' || k === 'allSeasons') s[k] = t.checked;
-      else if (k.startsWith('kind:')) {
-        const id = k.slice(5);
-        s.disabledKinds = s.disabledKinds.filter((x) => x !== id);
-        if (!t.checked) s.disabledKinds.push(id);
-      }
-      onChange();
-    });
-    box.querySelector('.close')?.addEventListener('click', close);
-    const reset = box.querySelector<HTMLButtonElement>('.reset');
-    let armed = false;
-    reset?.addEventListener('click', () => {
-      if (armed) { close(); onReset(); return; }
-      armed = true;
-      reset.textContent = '再按一次就會清除全部紀錄';
-    });
+    box.append(parentView(save, { ...hooks, onClose: close }));
   }
 }

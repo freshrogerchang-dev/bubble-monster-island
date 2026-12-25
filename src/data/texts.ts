@@ -1,6 +1,7 @@
 import { ACTION_WORD } from './events';
 import { FEELINGS, LINES, NEEDS, PARK, sentence } from './lines';
-import { GUESSES, PLAYS, SAYS, wholeSay } from './plays';
+import { CHATS, LOOKS, LOUDNESS, STOPS, VOICES } from './games';
+import { GAMES, GUESSES, PLAYS, SAYS, wholeSay } from './plays';
 import { filmOf, PLACES, SCENARIOS, spokenIn } from './town';
 
 const DIGITS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
@@ -14,6 +15,9 @@ export function childTexts(): string[] {
     ...[...PLACES, ...PLAYS].map((p) => p.name),
     ...GUESSES.flatMap((g) => [g.q, ...g.choices.map((c) => c.text), g.ok, ...spokenIn(g.film)]),
     ...SAYS.flatMap((s) => [s.q, ...s.parts, wholeSay(s), s.ok, ...spokenIn(s.film)]),
+    ...[...LOOKS, ...STOPS, ...CHATS, ...VOICES].flatMap((g) => [g.q, g.ok, ...spokenIn(g.film)]),
+    ...CHATS.flatMap((c) => c.turns.flatMap((t) => ('ask' in t ? [t.ask, t.back] : [t.say, ...t.replies.flatMap((r) => [r.text, r.back])]))),
+    GAMES, ...LOUDNESS.map((l) => l.text), ...VOICES.map((v) => v.line),
     ...SCENARIOS.flatMap((s) => [s.q, ...s.choices.map((c) => c.text), s.ok, s.retry, ...spokenIn(filmOf(s))]),
   ])];
 }

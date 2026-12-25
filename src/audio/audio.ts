@@ -206,15 +206,15 @@ export class IslandAudio {
    * 說一句話，回傳大約需要幾毫秒。有台灣口音的錄音就播錄音，沒有才用裝置語音。
    * 新的一句直接取代舊的，孩子永遠不用等。
    */
-  speak(text: string, who: Speaker = 'narrator'): number {
+  speak(text: string, who: Speaker = 'narrator', gain = 1): number {
     if (!text) return 0;
     const clips = clipsFor(text);
     const urls = clips.map((c) => TW_FILES.get(c.id) ?? '');
     const recorded = urls.length > 0 && urls.every(Boolean);
     const s = this.settings();
     if (s.voice && s.volume > 0) {
-      if (recorded) this.playVoice(urls, text, who);
-      else this.device(text, who);
+      if (recorded) this.playVoice(urls, text, who, gain);
+      else this.device(text, who, gain);
     }
     return recorded ? clips.reduce((sum, c) => sum + c.ms, 0) + 150 : 350 + [...text].length * 235;
   }
@@ -231,7 +231,7 @@ export class IslandAudio {
   }
 
   /** 一段接一段播；中途有新的話就停 */
-  private playVoice(urls: readonly string[], text: string, who: Speaker): void {
+  private playVoice(urls: readonly string[], text: string, who: Speaker, gain = 1): void {
     if (!this.settings().voice) return;
     this.hush();
     const turn = this.voiceTurn;
@@ -242,17 +242,19 @@ export class IslandAudio {
         if (!buf || !this.ctx || !this.master || turn !== this.voiceTurn) return;
         const src = this.ctx.createBufferSource();
         src.buffer = buf;
-        src.connect(this.master);
+        const g = this.ctx.createGain();
+        g.gain.value = gain;
+        src.connect(g).connect(this.master);
         src.onended = () => next(i + 1);
         src.start();
         this.voiceSrc = src;
       };
-      if (!this.ctx || !this.master || bufs.some((b) => !b)) this.device(text, who);
+      if (!this.ctx || !this.master || bufs.some((b) => !b)) this.device(text, who, gain);
       else next(0);
     });
   }
 
-  private device(text: string, who: Speaker): void {
+  private device(text: string, who: Speaker, gain = 1): void {
     if (!('speechSynthesis' in window)) return;
     this.hush();
     const u = new SpeechSynthesisUtterance(text);
@@ -260,7 +262,7 @@ export class IslandAudio {
     if (this.zhVoice) u.voice = this.zhVoice;
     u.rate = 0.88;
     u.pitch = who === 'kid' ? 1.45 : 1.1;
-    u.volume = this.settings().volume;
+    u.volume = Math.min(1, this.settings().volume * gain);
     speechSynthesis.speak(u);
   }
 

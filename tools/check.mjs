@@ -148,7 +148,7 @@ tests.parent = async () => { // 短按不會進家長區，長按才會
   if (await h.p.locator('.parent').count()) throw new Error('短按就進去了');
   await g.dispatchEvent('pointerdown'); await h.p.waitForTimeout(2200); await h.p.locator('.parent').waitFor();
   await h.p.screenshot({ path: '.cache/shots/parent.png' });
-  await h.p.locator('[data-k="kind:sound"]').uncheck();
+  await h.p.locator('[data-tab="settings"]').click(); await h.p.locator('[data-k="kind:sound"]').uncheck();
   if (!(await h.saved()).settings.disabledKinds.includes('sound')) throw new Error('設定沒存');
   await h.p.locator('.close').click(); return h;
 };

@@ -1,4 +1,6 @@
 import { HISTORY_LIMIT } from './cueLadder';
+import { LOG_LIMIT } from './report';
+import type { Pick, PlayLog } from './report';
 
 export const SAVE_KEY = 'bubble-monster-island';
 export const SAVE_VERSION = 1;
@@ -28,6 +30,8 @@ export interface SaveData {
   /** 小鎮：每一題看過幾次、最近一次換了幾個方法才選到合適的 */
   town: Record<string, number>;
   townTries: Record<string, number>;
+  /** 每一題最近幾次的結果，給家長後台看 */
+  log: Record<string, PlayLog[]>;
   settings: Settings;
 }
 
@@ -36,7 +40,7 @@ export const defaultSettings = (): Settings => ({
 });
 
 export const freshSave = (): SaveData => ({
-  version: SAVE_VERSION, day: 1, counts: {}, recent: [], noticed: {}, said: {}, town: {}, townTries: {},
+  version: SAVE_VERSION, day: 1, counts: {}, recent: [], noticed: {}, said: {}, town: {}, townTries: {}, log: {},
   settings: defaultSettings(),
 });
 
@@ -51,6 +55,21 @@ const countMap = (v: unknown): Record<string, number> =>
   isRecord(v)
     ? Object.fromEntries(Object.entries(v).map(([k, n]) => [k, Math.floor(num(n, 0, 0, 1e6))]))
     : {};
+
+/** 每題最近幾次。舊版沒有這份，就用「最近一次換了幾個方法」補一筆 */
+function logs(v: unknown, town: Record<string, number>, tries: Record<string, number>): Record<string, PlayLog[]> {
+  const out: Record<string, PlayLog[]> = {};
+  if (!isRecord(v)) {
+    for (const [id, n] of Object.entries(town)) if (n > 0) out[id] = [{ t: 0, w: tries[id] ?? 0, p: [], h: false }];
+    return out;
+  }
+  for (const [id, list] of Object.entries(v)) {
+    const good = (Array.isArray(list) ? list : []).filter(isRecord).slice(-LOG_LIMIT)
+      .map((x): PlayLog => ({ t: num(x['t'], 0, 0, 1e14), w: Math.floor(num(x['w'], 0, 0, 99)), p: strings(x['p']).slice(0, 9), h: bool(x['h'], false) }));
+    if (good.length) out[id] = good;
+  }
+  return out;
+}
 
 /** 存檔壞掉或缺欄位時，救得回來的留下，救不回來的用預設值，絕不讓遊戲打不開。 */
 export function parseSave(raw: string | null): SaveData {
@@ -83,6 +102,7 @@ export function parseSave(raw: string | null): SaveData {
     said: countMap(data['said']),
     town: countMap(data['town']),
     townTries: countMap(data['townTries']),
+    log: logs(data['log'], countMap(data['town']), countMap(data['townTries'])),
     settings: {
       volume: num(s['volume'], d.volume, 0, 1),
       music: bool(s['music'], d.music),
@@ -102,7 +122,13 @@ export function recordEvent(save: SaveData, id: string, kind: string, level: num
   save.noticed[kind] = [...(save.noticed[kind] ?? []), level].slice(-HISTORY_LIMIT);
 }
 
-export function recordTown(save: SaveData, id: string, tries: number): void {
+/** picks 是依序選過的做法；前 tries 個是不合適的 */
+export function recordPlay(save: SaveData, id: string, tries: number, picks: readonly Pick[]): void {
+  const one: PlayLog = { t: Date.now(), w: tries, p: picks.filter((p) => p.id).slice(0, tries).map((p) => p.id), h: picks.some((p) => p.auto) };
+  save.log[id] = [...(save.log[id] ?? []), one].slice(-LOG_LIMIT);
+}
+export function recordTown(save: SaveData, id: string, tries: number, picks: readonly Pick[] = []): void {
+  recordPlay(save, id, tries, picks);
   save.town[id] = (save.town[id] ?? 0) + 1;
   save.townTries[id] = tries;
 }

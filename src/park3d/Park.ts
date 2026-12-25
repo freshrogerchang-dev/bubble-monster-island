@@ -206,6 +206,7 @@ export class Park {
     let left = shuffle(sc.choices);
     let told = tell(sc.q);
     let tries = 0;
+    ui.takePicks();
     await m.open(show);
     for (;;) {
       const picking = ui.quiz(left.map((c) => ({ id: c.id, svg: cardPic(film.pics[c.id] ?? 'talk'), label: c.text })), hint);
@@ -248,7 +249,7 @@ export class Park {
     ui.cheer();
     await clock.wait(600);
     await tell(sc.ok);
-    recordTown(this.save, sc.id, tries);
+    recordTown(this.save, sc.id, tries, this.ui.takePicks());
     writeSave(this.save);
     this.current = '';
     ui.clearAll();

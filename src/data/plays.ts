@@ -1,15 +1,22 @@
 import type { Film } from './films';
+import { CHATS, LOOKS, STOPS, VOICES } from './games';
+import type { Chat, Look, StopGame, VoiceGame } from './games';
 import type { Place } from './town';
 
 /**
- * 小鎮裡的兩種玩法。短片的寫法和 films.ts 一樣，結果固定放在 then.next。
+ * 遊戲屋裡的玩法。這裡放前兩種，其他四種在 games.ts。短片的寫法和 films.ts 一樣，結果固定放在 then.next。
  * 猜猜看：短片停在一半，孩子從線索猜接下來的事。猜哪一個都看得到結果，不算錯。
  * 換你說：被拒絕、時間到的時候，孩子拼一句話，再自己說出來。
  *   先接納生氣，再換說法；大人的答案可以還是「不行」。遊戲從來不唸出難聽的話，避免孩子跟著學。
  */
+export const GAMES = '遊戲屋';
 export const PLAYS: readonly Place[] = [
   { id: 'guess', name: '猜猜看', roof: '#5fa8d8', wall: '#e8f4fb', sign: 'binoculars' },
   { id: 'say', name: '換你說', roof: '#f2a65a', wall: '#fff1dc', sign: 'phone' },
+  { id: 'look', name: '他在看什麼', roof: '#96d8a4', wall: '#eaf7e2', sign: 'camera' },
+  { id: 'stop', name: '聽到就停', roof: '#e8705f', wall: '#fbe3dc', sign: 'redlight' },
+  { id: 'chat', name: '聊聊天', roof: '#b9a3e3', wall: '#f6effb', sign: 'trex' },
+  { id: 'voice', name: '小聲大聲', roof: '#ffd166', wall: '#fff3cf', sign: 'lion' },
 ];
 
 export interface Guess {
@@ -84,6 +91,36 @@ export const GUESSES: readonly Guess[] = [
       open: 'look bobo papa; look papa bobo; mood bobo angry; sfx grumble; emit bang bobo 4; emit shout bobo 3; hop bobo 2',
       pics: { next: 'papa:sad', happy: 'papa:happy', swim: 'papa soap' },
       then: { next: 'mood papa sad; sfx droop; zoom papa 1.4; emit drop papa 2; wait 500; wide; mood bobo surprised; mood bobo sad; say bobo 我好生氣。; look papa bobo; mood papa calm; walk papa 176; say papa 謝謝你告訴我。; mood papa happy; mood bobo calm; hearts papa' },
+    },
+  },
+  {
+    id: 'guess.rice', q: '飯剛煮好，一直在冒煙。', ok: '看到冒煙，就是很燙，要等一下。',
+    choices: [{ id: 'next', text: '飯很燙' }, { id: 'ice', text: '飯結冰了' }, { id: 'fly', text: '飯飛走了' }],
+    film: {
+      set: 'dining', cast: 'bobo 78 happy; papa 292',
+      open: 'put table 180 f 92 t; put bowl 180 184 46 b; &put whitecloud 168 146 26 s1; put whitecloud 192 134 30 s2; &shake s1; shake s2; look bobo b; look papa b; hop bobo',
+      pics: { next: 'bowl flame', ice: 'bowl snow', fly: 'bowl cloud' },
+      then: { next: 'walk bobo 112; look papa bobo; say papa 吹一吹，涼了再吃。; mood bobo surprised; &to s1 120 120 500; to s2 240 110 500; &del s1; del s2; mood bobo calm; sfx whoosh; swap b bowl; hold b bobo; mood bobo happy; mood papa happy; hearts papa' },
+    },
+  },
+  {
+    id: 'guess.yawn', q: '奶奶一直打哈欠，眼睛快閉起來了。', ok: '打哈欠，就是累了，想睡覺。',
+    choices: [{ id: 'next', text: '奶奶睡著了' }, { id: 'run', text: '奶奶去跑步' }, { id: 'zoo', text: '奶奶變成大象' }],
+    film: {
+      set: 'grandma', cast: 'bobo 86 happy; grandma 250 tired',
+      open: 'put chair 252 f 118 c; hop bobo; look bobo grandma; look grandma bobo; tilt grandma 8; tilt grandma 0; emit zzz grandma 2',
+      pics: { next: 'grandma:sleep zzz', run: 'grandma:happy shoes', zoo: 'elephant' },
+      then: { next: 'mood grandma sleep; emit zzz grandma 3; sfx snore; mood bobo surprised; mood bobo calm; put blanket 120 210 56 b; walk bobo 176; to b 250 222 500; walk bobo 110; hearts grandma' },
+    },
+  },
+  {
+    id: 'guess.knock', q: '咚咚咚！有人在敲門。', ok: '聽到敲門，就是有人來了。先告訴大人。',
+    choices: [{ id: 'next', text: '有客人來了' }, { id: 'sleep', text: '門睡著了' }, { id: 'rain', text: '家裡下雨了' }],
+    film: {
+      set: 'living', cast: 'bobo 74 happy; papa 172',
+      open: 'put blocks 34 f 44 k; hop bobo; sfx knock; look bobo 300; mood bobo surprised; look papa 300; sfx knock',
+      pics: { next: 'bobo:happy anan:happy', sleep: 'cottage zzz', rain: 'cottage drop' },
+      then: { next: 'say bobo 爸爸，有人敲門。; look papa bobo; mood papa happy; walk papa 210; add anan 380 happy; walk anan 296 900; look papa anan; look anan bobo; say anan 你好。; mood bobo happy; hop bobo; hearts anan' },
     },
   },
 ];
@@ -163,12 +200,39 @@ export const SAYS: readonly Say[] = [
       then: { next: 'look papa bobo; mood papa calm; say papa 謝謝你告訴我。; walk papa 172; mood bobo calm; hearts papa; say papa 我還是很愛你。; mood papa happy; mood bobo happy; hearts bobo' },
     },
   },
+  {
+    id: 'say.clean', q: ANGRY, ok: '說出來，就可以一起想辦法。', parts: ['我不想自己收', '可以一起收嗎？'],
+    film: {
+      set: 'living', cast: 'bobo 96 happy; papa 280',
+      open: 'put trex 40 f 48 d; put toycar 160 f 40 r; put blocks 204 f 44 k; hop bobo; look papa bobo; say papa 玩具好多，要收起來喔。; look bobo papa; mood bobo angry; emit bang bobo 3',
+      pics: { a: 'bobo:angry toybox', b: 'bobo:happy papa:happy' },
+      then: { next: 'mood papa happy; say papa 好，我們一起收。; put toybox 330 f 62 x; walk papa 244; mood bobo calm; to k 330 214 500; del k; sfx pop; to r 330 214 600; del r; sfx pop; to d 330 214 700; del d; sfx pop; mood bobo happy; hop bobo 2; hearts papa' },
+    },
+  },
+  {
+    id: 'say.bath', q: ANGRY, ok: '先說等一下，再做到，媽媽就會相信你。', parts: ['等我一下', '我快玩好了'],
+    film: {
+      set: 'living', cast: 'bobo 118 happy; mama 286',
+      open: 'put blocks 60 f 50 k; hop bobo; look bobo k; look mama bobo; say mama 要去洗澡了。; look bobo mama; mood bobo angry; emit bang bobo 2',
+      pics: { a: 'bobo clock', b: 'bobo:happy blocks' },
+      then: { next: 'mood mama happy; say mama 好，疊完這個就去。; look bobo k; mood bobo calm; put blocks 60 176 50 j; shake j; sfx found; mood bobo happy; look bobo mama; walk mama 230; put soap 184 176 34 s; walk bobo 176; hearts mama' },
+    },
+  },
+  {
+    id: 'say.hands', q: ANGRY, ok: '過馬路要牽手，其他時候可以自己走。', parts: ['我想自己走', '等一下可以嗎？'],
+    film: {
+      set: 'street', cast: 'bobo 96; papa 186',
+      open: 'put redlight 300 80 92 l; look papa bobo; say papa 過馬路要牽手喔。; look bobo papa; mood bobo angry; shake bobo',
+      pics: { a: 'bobo:happy steps', b: 'bobo clock talk' },
+      then: { next: 'mood papa happy; say papa 過完馬路，你就自己走。; mood bobo calm; walk papa 152; swap l greenlight; sfx found; &walk papa 300 1400; walk bobo 246 1400; mood bobo happy; hop bobo 2; hearts papa' },
+    },
+  },
 ];
 
-export type Play = Guess | Say;
-export const playsAt = (place: string): readonly Play[] => (place === 'guess' ? GUESSES : place === 'say' ? SAYS : []);
-export const playById = (id: string): Play | undefined => [...GUESSES, ...SAYS].find((p) => p.id === id);
-export const isGuess = (p: Play): p is Guess => 'choices' in p;
+export type Play = Guess | Say | Look | StopGame | Chat | VoiceGame;
+const ALL: Readonly<Record<string, readonly Play[]>> = { guess: GUESSES, say: SAYS, look: LOOKS, stop: STOPS, chat: CHATS, voice: VOICES };
+export const playsAt = (place: string): readonly Play[] => ALL[place] ?? [];
+export const playById = (id: string): Play | undefined => Object.values(ALL).flat().find((p) => p.id === id);
 
 /** 兩段拼成完整的一句 */
 export const wholeSay = (s: Say): string => `${s.parts[0]}，${s.parts[1]}${s.parts[1].endsWith('？') ? '' : '。'}`;

@@ -10,12 +10,14 @@ import type { CueLevel } from '../core/cueLadder';
 import { pickEvent } from '../core/eventDeck';
 import { give, merge, split } from '../core/numbers';
 import { randInt, shuffle } from '../core/random';
-import { recordEvent, recordTown, writeSave } from '../core/save';
+import { recordEvent, recordPlay, recordTown, writeSave } from '../core/save';
 import type { SaveData } from '../core/save';
 import { ACTION_WORD, EVENTS, eventById } from '../data/events';
 import type { CountStep, EventId, IslandEvent } from '../data/events';
 import { LINES } from '../data/lines';
-import { isGuess, modelLevel, playById, PLAYS, playsAt, wholeSay } from '../data/plays';
+import { LOUDNESS } from '../data/games';
+import type { Chat, Look, Reply, StopGame, VoiceGame } from '../data/games';
+import { modelLevel, playById, PLAYS, playsAt, wholeSay } from '../data/plays';
 import type { Guess, Play, Say } from '../data/plays';
 import { askFor, FEEL_ART, filmOf, namesIn, nextAt, openAt, PLACES, scenarioById, SCENARIOS, seasonOf } from '../data/town';
 import type { Scenario } from '../data/town';
@@ -133,6 +135,9 @@ export class IslandScene extends Phaser.Scene {
       this.sv.ui.clearAll();
     });
   }
+
+  /** 正在演的時候，不能從家長後台開別的題目 */
+  get busyNow(): boolean { return this.busy || !!this.stage; }
 
   /** 開始鍵按下後才開始計時 */
   begin(first: EventId | null = null): void {
@@ -690,6 +695,8 @@ export class IslandScene extends Phaser.Scene {
     const { ui, audio } = this.sv;
     const { star, bobo } = cast;
     let options = shuffle(event.step.options);
+    let wrong = 0;
+    ui.takePicks();
     await stage.wait(1500);
     audio.line('whatDo');
     for (;;) {
@@ -697,7 +704,8 @@ export class IslandScene extends Phaser.Scene {
       const id = await ui.choose(options.map((o) => ({ id: o.id, svg: iconSvg(o.id), label: ACTION_WORD[o.id] })), good?.id ?? '');
       const picked = options.find((o) => o.id === id);
       if (!stage.alive) return new Promise(() => undefined);
-      if (!picked || picked.ok) return id;
+      if (!picked || picked.ok) { recordPlay(this.sv.save, event.id, wrong, ui.takePicks()); return id; }
+      wrong++;
       // 演出後果：看見對方的表情和身體變了
       const prop = stage.prop(picked.id, bobo.x + 46, FLOOR - 56, 58);
       stage.sfx(picked.id === 'drum' ? 'drum' : picked.id === 'laugh' ? 'laugh' : picked.id === 'shout' ? 'startle' : 'pop');
@@ -833,14 +841,16 @@ export class IslandScene extends Phaser.Scene {
     audio.play('pop');
     let next: Scenario | Play | undefined = first ? scenarioById(first) ?? playById(first) : undefined;
     let straight = first === 'park3d';
+    let inside = false; // 從遊戲屋進去的，玩完回遊戲屋
+    const stars = (id: string, list: readonly (Scenario | Play)[]): { id: string; total: number; done: number } => ({ id, total: list.length, done: list.filter((s) => save.town[s.id]).length });
     for (;;) {
       if (!next) {
-        const open = (place: string): readonly (Scenario | Play)[] => PLAYS.some((p) => p.id === place) ? playsAt(place) : openAt(place, seasonOf(new Date().getMonth() + 1), save.settings.allSeasons);
-        const place = straight ? 'park3d' : await ui.town([...PLACES, ...PLAYS].map((p) => {
-          const list = open(p.id);
-          return { id: p.id, total: list.length, done: list.filter((s) => save.town[s.id]).length };
-        }), (name) => audio.say(name));
+        const open = (place: string): readonly (Scenario | Play)[] => inside ? playsAt(place) : openAt(place, seasonOf(new Date().getMonth() + 1), save.settings.allSeasons);
+        const peek = (name: string): void => audio.say(name);
+        const place: string | null = straight ? 'park3d' : inside ? await ui.arcade(PLAYS.map((p) => stars(p.id, playsAt(p.id))), peek) : await ui.town(PLACES.map((p) => stars(p.id, open(p.id))), peek);
         straight = false;
+        if (place === 'games') { inside = true; continue; }
+        if (!place && inside) { inside = false; continue; }
         if (!place) break;
         if (place === 'park3d') {
           this.scene.pause();
@@ -852,8 +862,10 @@ export class IslandScene extends Phaser.Scene {
         next = nextAt(open(place), save.town, this.townLast);
         if (!next) break;
       }
-      const tries = 'film' in next ? (isGuess(next) ? await this.playGuess(next) : await this.playSay(next)) : await this.playScenario(next);
-      recordTown(save, next.id, tries);
+      ui.takePicks();
+      const tries = 'film' in next ? await this.playGame(next) : await this.playScenario(next);
+      inside = 'film' in next;
+      recordTown(save, next.id, tries, ui.takePicks());
       writeSave(save);
       this.townLast = next.id;
       next = undefined;
@@ -968,6 +980,220 @@ export class IslandScene extends Phaser.Scene {
     this.townNow = null;
     this.closeStage();
     this.busy = true; // 還在小鎮裡
+  }
+
+  private playGame(p: Play): Promise<number> {
+    switch (p.id.split('.')[0]) {
+      case 'guess': return this.playGuess(p as Guess);
+      case 'look': return this.playLook(p as Look);
+      case 'stop': return this.playStop(p as StopGame);
+      case 'chat': return this.playChat(p as Chat);
+      case 'voice': return this.playVoice(p as VoiceGame);
+      default: return this.playSay(p as Say);
+    }
+  }
+
+  /** 他在看什麼：順著眼睛找東西。點錯或太久沒點，視線會畫出來。回傳點錯幾次 */
+  private async playLook(g: Look): Promise<number> {
+    const { ui, audio } = this.sv;
+    const { stage, show, tell } = await this.setUp(g, [LINES.lookEyes, LINES.found]);
+    await show.run(g.film.open);
+    let wrong = 0;
+    for (const target of g.eyes) {
+      await show.run(`look ${g.who} 180; wait 250; look ${g.who} ${target}`);
+      const spots = g.things.map((n) => show.spot(n));
+      const told = tell(g.q);
+      let clear = (): void => undefined;
+      let drawn = false;
+      const trace = (): void => { // 畫出視線
+        if (drawn) return;
+        drawn = true;
+        void stage.sight(show.spot(g.who), show.spot(target)).then((off) => { if (drawn) clear = off; else off(); });
+      };
+      await new Promise<void>((resolve) => {
+        let over = false;
+        const finish = (): void => { if (over) return; over = true; off(); this.registry.remove('taps'); resolve(); };
+        const off = stage.tappable(spots, (i) => {
+          if (over) return;
+          const name = g.things[i] ?? '';
+          if (name === target) { finish(); return; }
+          wrong++;
+          audio.play('soft');
+          void show.run(`&shake ${name}; &hop ${g.who}; look ${g.who} ${target}`);
+          void tell(LINES.lookEyes);
+          trace();
+        });
+        this.registry.set('taps', g.things.map((n, i) => ({ n, hit: n === target, ...stage.toCss(spots[i]?.x ?? 0, spots[i]?.y ?? 0) })));
+        void told.then(() => stage.wait(8000)).then(() => { if (!over) trace(); });
+        void stage.wait(26000).then(() => { if (!over) { ui.helped(); finish(); } }); // 一直沒點，就一起看
+      });
+      drawn = false;
+      clear();
+      audio.play('found');
+      void tell(LINES.found);
+      await show.run(`shake ${target}`);
+      await stage.wait(500);
+    }
+    await tell(g.ok);
+    await show.run(g.film.then['next'] ?? '');
+    await this.wrapUp(g, stage, tell);
+    return wrong;
+  }
+
+  /** 聽到就停：可以走就按，停了就不按。回傳太早按幾次 */
+  private async playStop(g: StopGame): Promise<number> {
+    const { ui, audio } = this.sv;
+    const { stage, show, tell } = await this.setUp(g, [LINES.go, LINES.halt, LINES.stopped, LINES.early]);
+    const told = tell(g.q);
+    await show.run(g.film.open);
+    await told;
+    const bobo = show.cast.get('bobo');
+    if (!bobo) throw new Error(g.id);
+    const STEPS = 3;
+    const ROUNDS = 4;
+    const [from, to] = g.path;
+    let step = 0;
+    let early = 0;
+    let going = false;
+    let tapped: (() => void) | null = null;
+    let calm = 0; // 停的時候，還要等多久
+    let grace = false;
+    const pad = ui.walker({ id: 'go', svg: cardPic(g.film.pics['go'] ?? 'step'), label: LINES.go }, { id: 'stop', svg: cardPic('stop'), label: LINES.halt }, () => {
+      if (going) { tapped?.(); return; }
+      if (grace) return; // 剛停的那一下來不及收手，不算
+      early++;
+      calm = Math.max(calm, 1800);
+      bobo.hop(1, 6);
+      audio.line('early');
+    });
+    const beat = async (): Promise<void> => { while (going && stage.alive) { audio.play('music'); await stage.wait(1150); } };
+    for (let round = 0; round < ROUNDS; round++) {
+      if (round > 0) await show.run(g.film.then['go'] ?? '');
+      pad.set(true);
+      going = true;
+      if (g.music) void beat();
+      for (let i = 0; i < STEPS; i++) {
+        await new Promise<void>((resolve) => {
+          let done = false;
+          const next = (): void => { if (done) return; done = true; tapped = null; resolve(); };
+          tapped = next;
+          void stage.wait(5000).then(() => { if (!done) pad.hint(true); });
+          void stage.wait(10000).then(() => { if (!done) { ui.helped(); next(); } });
+        });
+        pad.hint(false);
+        step++;
+        audio.note(step);
+        bobo.walk(from + ((to - from) * step) / (STEPS * ROUNDS), bobo.y, 420);
+        await stage.wait(430);
+      }
+      if (round === ROUNDS - 1) break;
+      going = false;
+      grace = true;
+      pad.set(false);
+      if (round === 0 && g.id !== 'stop.friend') audio.line('halt');
+      await show.run(g.film.then['stop'] ?? '');
+      await stage.wait(700);
+      grace = false;
+      calm = 1800 + randInt(0, 2) * 700;
+      while (calm > 0) { await stage.wait(100); calm -= 100; }
+      audio.play('found');
+      if (round === 0) await tell(LINES.stopped);
+    }
+    going = false;
+    ui.clearCards();
+    await show.run(g.film.then['next'] ?? '');
+    await this.wrapUp(g, stage, tell);
+    return early;
+  }
+
+  /** 聊聊天：朋友說、孩子選一句回答；中間換孩子反問 */
+  private async playChat(c: Chat): Promise<number> {
+    const { ui, audio, save } = this.sv;
+    const level = modelLevel(save.town[c.id] ?? 0);
+    const { stage, show, tell } = await this.setUp(c, [LINES.yourSay, ...c.turns.flatMap((t) => ('ask' in t ? [t.ask, t.back] : [t.say, ...t.replies.map((r) => r.text)]))]);
+    const told = tell(c.q);
+    await show.run(c.film.open);
+    await told;
+    for (const t of c.turns) {
+      if ('ask' in t) {
+        if (level < 2) { // 先示範怎麼問
+          const model = show.ask(t.ask);
+          await stage.wait(model.ms + 200);
+          model.off();
+        }
+        ui.caption(t.ask, () => audio.speak(t.ask, 'kid'));
+        const mine = ui.mySay(LINES.saidIt);
+        audio.line('yourSay');
+        await mine;
+        if (!stage.alive) return new Promise(() => undefined);
+        audio.play('found');
+        await show.run(`hop bobo; say ${c.friend} ${t.back}; hop ${c.friend}`);
+        continue;
+      }
+      ui.caption(t.say, () => audio.speak(t.say, 'grown'));
+      await show.run(`say ${c.friend} ${t.say}`);
+      const cards = shuffle(t.replies);
+      const picking = ui.quiz(cards.map((r) => ({ id: String(t.replies.indexOf(r)), svg: cardPic(r.pic), label: r.text })), '0');
+      let picked = false;
+      void (async () => {
+        await stage.wait(400);
+        for (const r of cards) {
+          if (picked) return;
+          ui.reading(String(t.replies.indexOf(r)));
+          await stage.wait(audio.speak(r.text, 'kid') + 250);
+        }
+        if (!picked) ui.reading(null);
+      })();
+      const reply = t.replies[Number(await picking)] as Reply;
+      picked = true;
+      if (!stage.alive) return new Promise(() => undefined);
+      audio.play('pop');
+      await show.run(`say bobo ${reply.text}; mood ${c.friend} happy; say ${c.friend} ${reply.back}`);
+    }
+    await show.run(c.film.then['next'] ?? '');
+    await this.wrapUp(c, stage, tell);
+    return 0;
+  }
+
+  /** 小聲大聲：選多大的聲音，聽聽看，再看別人的反應。回傳換了幾次 */
+  private async playVoice(v: VoiceGame): Promise<number> {
+    const { ui, audio } = this.sv;
+    const { stage, show, tell } = await this.setUp(v, [LINES.howLoud, LINES.tooLoud, LINES.tooSoft, v.line, ...LOUDNESS.map((l) => l.text)]);
+    let told = tell(v.q);
+    await show.run(v.film.open);
+    await told;
+    let left = [...LOUDNESS];
+    const at = (id: string): number => LOUDNESS.findIndex((l) => l.id === id);
+    for (let tries = 0; ; tries++) {
+      const picking = ui.quiz(left.map((l) => ({ id: l.id, svg: cardPic(l.pic), label: l.text })), v.fit);
+      let picked = false;
+      const cards = left;
+      told = tell(LINES.howLoud);
+      void told.then(async () => {
+        for (const l of cards) {
+          if (picked) return;
+          ui.reading(l.id);
+          await stage.wait(audio.speak(l.text) + 200);
+        }
+        if (!picked) ui.reading(null);
+      });
+      const id = await picking;
+      picked = true;
+      if (!stage.alive) return new Promise(() => undefined);
+      const how = LOUDNESS[at(id)] ?? LOUDNESS[1];
+      if (!how) throw new Error(id);
+      audio.play('pop');
+      ui.caption(v.line, () => audio.speak(v.line, 'kid', how.gain));
+      await show.voice('bobo', v.line, how.gain, how.size);
+      if (id === v.fit) {
+        await show.run(v.film.then['next'] ?? '');
+        await this.wrapUp(v, stage, tell);
+        return tries;
+      }
+      await show.run(v.film.then[id] ?? '');
+      await tell(at(id) > at(v.fit) ? LINES.tooLoud : LINES.tooSoft);
+      left = left.filter((l) => l.id !== id);
+    }
   }
 
   /** 猜猜看：短片停在一半，猜接下來的事。猜哪一個都播真的結果。回傳 0 猜到、1 沒猜到 */
@@ -1130,7 +1356,7 @@ export class IslandScene extends Phaser.Scene {
     return {
       event: this.active?.event.id ?? null, level: this.active?.ladder?.level ?? null, counting: this.counting ? { need: this.counting.need, filled: this.counting.filled, at: xy(this.counting.at) } : null,
       busy: this.busy, stage: !!this.stage, town: this.townNow, target: this.active ? xy(this.active.target) : null, stageSize: [STAGE_W, STAGE_H],
-      bubbles: this.bubbles.map((b) => xy(b.box)), jellies: this.jellies.map((j) => ({ v: j.value, ...xy(j.img) })), tv: xy(this.lay.tv), doneToday: this.doneToday, day: this.sv.save.day,
+      bubbles: this.bubbles.map((b) => xy(b.box)), jellies: this.jellies.map((j) => ({ v: j.value, ...xy(j.img) })), tv: xy(this.lay.tv), doneToday: this.doneToday, day: this.sv.save.day, taps: (this.registry.get('taps') as unknown) ?? null,
     };
   }
 }
